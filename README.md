@@ -24,7 +24,7 @@ A browser code editor for students and beginners, with a live preview, an AI tut
 | --- | --- |
 | **A real editor** | Monaco (the VS Code editor) with tabs, file explorer, formatting, themes and a sandboxed live preview with console. |
 | **AI tutor** | Explain code, fix errors, generate a website, write a README. AI edits show a diff you accept, reject or undo. |
-| **Learn** | 35+ lessons across HTML, CSS, JavaScript, Bootstrap, React, Git and full-stack MERN, each with a runnable example, a quiz and a related video. |
+| **Learn** | 39 lessons, 34 with video across HTML, CSS, JavaScript, Bootstrap, React, Git and full-stack MERN, each with a runnable example, a quiz and a related video. |
 | **Practice** | Coding challenges with automatic tests and AI hints. |
 | **Never lose work** | Autosave, named versions, restore, share links and live co-editing. |
 | **Community** | Publish projects to a public gallery and copy others to learn from them. |

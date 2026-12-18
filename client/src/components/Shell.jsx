@@ -32,7 +32,7 @@ export default function Shell() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const links = user
-    ? [['/dashboard', 'Dashboard'], ['/workspace', 'Projects'], ['/ai', 'AI Studio'], ['/learn', 'Learn'], ['/challenges', 'Challenges'], ['/gallery', 'Community'], ...(user.role === 'admin' ? [['/admin', 'Admin']] : [])]
+    ? [['/dashboard', 'Dashboard'], ['/workspace', 'Projects'], ['/ai', 'AI Studio'], ['/learn', 'Learn'], ['/videos', 'Videos'], ['/challenges', 'Challenges'], ['/gallery', 'Community'], ...(user.role === 'admin' ? [['/admin', 'Admin']] : [])]
     : [['/gallery', 'Community']];
 
   const nav = links.map(([to, label]) => (

@@ -13,6 +13,7 @@ const Gallery = page('Gallery');
 const Shared = page('Shared');
 const AIStudio = page('AIStudio');
 const Learn = page('Learn');
+const Videos = page('Videos');
 const Challenges = page('Challenges');
 const Challenge = page('Challenge');
 const Settings = page('Settings');
@@ -57,6 +58,7 @@ export default function App() {
             <Route path="workspace" element={<Workspace />} />
             <Route path="ai" element={<AIStudio />} />
             <Route path="learn" element={<Learn />} />
+            <Route path="videos" element={<Videos />} />
             <Route path="challenges" element={<Challenges />} />
             <Route path="challenges/:slug" element={<Challenge />} />
             <Route path="settings" element={<Settings />} />

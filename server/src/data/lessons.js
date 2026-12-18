@@ -120,4 +120,24 @@ topics.push(
   },
 );
 
+// More verified videos (checked live via YouTube oEmbed).
+addVideo('html-forms', yt('kUMe1FH4CHE', 'Learn HTML – Full Tutorial for Beginners', 'freeCodeCamp.org'));
+addVideo('html-semantic', yt('kUMe1FH4CHE', 'Learn HTML – Full Tutorial for Beginners', 'freeCodeCamp.org'));
+addVideo('html-media', yt('kUMe1FH4CHE', 'Learn HTML – Full Tutorial for Beginners', 'freeCodeCamp.org'));
+addVideo('html-tables', yt('kUMe1FH4CHE', 'Learn HTML – Full Tutorial for Beginners', 'freeCodeCamp.org'));
+addVideo('css-box', yt('mU6anWqZJcc', 'Learn HTML5 and CSS3 From Scratch - Full Course', 'freeCodeCamp.org'));
+addVideo('css-responsive', yt('mU6anWqZJcc', 'Learn HTML5 and CSS3 From Scratch - Full Course', 'freeCodeCamp.org'));
+addVideo('js-loops', yt('hdI2bqOjy3c', 'JavaScript Crash Course For Beginners', 'Traversy Media'));
+addVideo('js-functions', yt('N8ap4k_1QEQ', 'JavaScript Functions', 'Programming with Mosh'));
+addVideo('js-objects', yt('PkZNo7MFNFg', 'Learn JavaScript - Full Course for Beginners', 'freeCodeCamp.org'));
+addVideo('bs-components', yt('Jyvffr3aCp0', 'Bootstrap 5 Crash Course', 'Web Dev Simplified'));
+addVideo('bs-forms', yt('Jyvffr3aCp0', 'Bootstrap 5 Crash Course', 'Web Dev Simplified'));
+addVideo('bs-navbar', yt('Jyvffr3aCp0', 'Bootstrap 5 Crash Course', 'Web Dev Simplified'));
+addVideo('react-state', yt('O6P86uwfdR0', 'Learn useState In 15 Minutes - React Hooks Explained', 'Web Dev Simplified'));
+addVideo('react-effects', yt('TNhaISOUy6Q', '10 React Hooks Explained // Plus Build your own from Scratch', 'Fireship'));
+addVideo('react-lists', yt('SqcY0GlETPk', 'React Tutorial for Beginners', 'Programming with Mosh'));
+addVideo('rest-api', yt('Oe421EPjeBE', 'Node.js and Express.js - Full Course', 'freeCodeCamp.org'));
+addVideo('mern-overview', yt('7CqJlxBYj-M', 'Learn the MERN Stack - Full Tutorial (MongoDB, Express, React, Node.js)', 'freeCodeCamp.org'));
+addVideo('deploy-basics', yt('7CqJlxBYj-M', 'Learn the MERN Stack - Full Tutorial (MongoDB, Express, React, Node.js)', 'freeCodeCamp.org'));
+
 export const lessonIds = new Set(topics.flatMap((t) => t.lessons.map((l) => l.id)));

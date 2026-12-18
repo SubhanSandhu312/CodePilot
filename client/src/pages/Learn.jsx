@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Check, ChevronLeft, ChevronRight, ExternalLink, PlayCircle, Search } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApp } from '../app-context.jsx';
@@ -97,7 +98,7 @@ function Lesson({ lesson, prev, next, onSelect }) {
 export default function Learn() {
   const { user } = useApp();
   const load = useLoad(() => api('/learn/topics'));
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(useLocation().state?.lesson ?? null);
   const lessons = load.data?.topics.flatMap((t) => t.lessons) ?? [];
   const lesson = lessons.find((l) => l.id === selected) ?? lessons.find((l) => !user.completedLessons.includes(l.id)) ?? lessons[0];
   // Keep showing the same lesson after it is marked complete.
