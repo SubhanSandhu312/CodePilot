@@ -1,0 +1,49 @@
+# CodePilot Web requirements (MERN: MongoDB, Express, React, Node.js)
+# This is a Node.js project, so packages are installed with npm, not pip.
+# Run `npm install` in this folder and it installs everything listed here
+# (package.json files are the source of truth; this file is a readable summary).
+
+# --- Install these first ---
+# Node.js >= 20 (LTS)
+# npm >= 10
+# MongoDB 7+ (local) or a MongoDB Atlas connection string
+# Git
+
+# --- server/ ---
+acorn@^8.19.2
+bcryptjs@^3.0.3
+cookie-parser@^1.4.7
+dotenv@^18.0.10
+express@^5.3.0
+express-rate-limit@^8.7.6
+google-auth-library@^11.4.1
+helmet@^9.0.0
+jsonwebtoken@^9.0.3
+mongoose@^9.13.6
+node-html-parser@^9.0.22
+nodemailer@^10.6.7
+socket.io@^4.8.4
+yjs@^13.6.33
+zod@^4.6.7
+# server dev/test: socket.io-client@^4.8.4, supertest@^7.3.2
+
+# --- client/ ---
+@fontsource-variable/instrument-sans@^5.3.1
+@fontsource/ibm-plex-mono@^5.3.2
+@lucasmarkes/hairline@^0.5.1
+@monaco-editor/react@^4.7.0
+jszip@^3.10.2
+lucide-react@^1.94.0
+monaco-editor@^0.58.0
+prettier@^3.10.3
+react@^19.3.1
+react-dom@^19.3.1
+react-markdown@^10.1.0
+react-resizable-panels@^4.27.5
+react-router-dom@^7.18.8
+remark-gfm@^4.0.1
+socket.io-client@^4.8.4
+y-monaco@^0.1.6
+y-protocols@^1.0.7
+yjs@^13.6.33
+# client dev: @tailwindcss/vite@^4.3.5, @vitejs/plugin-react@^6.3.1, tailwindcss@^4.3.5, vite@^8.4.4
