@@ -4,6 +4,7 @@ import { useApp } from '../app-context.jsx';
 import { Form, Modal } from '../components/ui.jsx';
 import Markdown from '../components/Markdown.jsx';
 import Proposal from './Proposal.jsx';
+import AgentTrace from './AgentTrace.jsx';
 import { languageOf } from '../lib/files.js';
 
 // Everything except "Explain" ends in file changes that the user reviews.
@@ -56,7 +57,7 @@ export default function AIPanel({ projectId, editor, onApply, request, onHandled
     // Sending just the files that matter keeps token use down.
     const sent = files.filter((f) => (!names || names.includes(f.name)) && (!only || only.test(f.name)));
     say({ role: 'user', content: label || `Explain: ${selection ? 'selection in ' : ''}${file?.name ?? ''}` });
-    setBusy(true);
+    setBusy(action);
     try {
       const context = action === 'edit' && file && !names && !only ? `\n\n(The open file is ${file.name}.${selection ? ` The selected code is:\n${selection.slice(0, 2000)}` : ''})` : '';
       const asked = messages.filter((m) => m.role === 'user').slice(-4).map((m) => m.content.slice(0, 200)).join(' | ');
@@ -73,7 +74,7 @@ export default function AIPanel({ projectId, editor, onApply, request, onHandled
         },
       });
       if (action === 'docs') say({ role: 'assistant', content: 'Here is a README for the project.', changes: proposal([{ name: 'README.md', content: data.answer }], files) });
-      else say({ role: 'assistant', content: data.answer, changes: data.changes && proposal(data.changes.files, files, data.changes.deletes) });
+      else say({ role: 'assistant', content: data.answer, agents: data.agents, changes: data.changes && proposal(data.changes.files, files, data.changes.deletes) });
     } catch (error) {
       say({ role: 'assistant', content: error.message, failed: true });
     }
@@ -137,6 +138,7 @@ export default function AIPanel({ projectId, editor, onApply, request, onHandled
                       <button type="button" className="btn btn-sm" onClick={() => editor.insert(code)}>Insert at cursor</button>
                     )}
                   />
+                  <AgentTrace agents={m.agents} />
                   {m.changes?.length > 0 && (
                     <Proposal
                       changes={m.changes}
@@ -150,7 +152,7 @@ export default function AIPanel({ projectId, editor, onApply, request, onHandled
                 </div>
               )
         ))}
-        {busy && <p className="muted" role="status">Thinking…</p>}
+        {busy && <p className="muted" role="status">{busy === 'edit' ? 'The agents are planning, coding and reviewing. This can take up to a minute…' : 'Thinking…'}</p>}
         <div ref={end} />
       </div>
       <form onSubmit={send} className="space-y-2 border-t border-line p-2">

@@ -15,7 +15,8 @@ export async function api(path, { method = 'GET', body } = {}) {
   if (response.status === 204) return null;
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && !path.startsWith('/auth/')) onSignedOut();
+    // The admin portal has its own password, so its 401s must not sign the user out.
+    if (response.status === 401 && !path.startsWith('/auth/') && !path.startsWith('/admin')) onSignedOut();
     const error = new Error(data.error || `Request failed (${response.status}). Check that the API is running.`);
     error.status = response.status;
     throw error;

@@ -26,7 +26,24 @@ export const config = {
       model: process.env.AI_BACKUP_MODEL || '',
       baseUrl: process.env.AI_BACKUP_BASE_URL || '',
     },
+    // One Gemini key per agent. Empty keys are skipped; every agent can borrow the others' keys.
+    agents: {
+      keys: {
+        planner: process.env.GEMINI_KEY_PLANNER || '',
+        coder: process.env.GEMINI_KEY_CODER || '',
+        reviewer: process.env.GEMINI_KEY_REVIEWER || '',
+        tutor: process.env.GEMINI_KEY_TUTOR || process.env.AI_API_KEY || '',
+      },
+      // Last resort, after every Gemini key has failed.
+      openrouter: {
+        key: process.env.OPENROUTER_API_KEY || '',
+        model: process.env.OPENROUTER_MODEL || 'openrouter/free',
+        baseUrl: process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1',
+      },
+      maxRounds: Math.min(Math.max(Number(process.env.AGENT_MAX_ROUNDS) || 3, 1), 5),
+      },
   },
+  adminPassword: process.env.ADMIN_PASSWORD || 'admin123',
   smtpUrl: process.env.SMTP_URL || '',
   mailFrom: process.env.MAIL_FROM || 'CodePilot <no-reply@codepilot.local>',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',

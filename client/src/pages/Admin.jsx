@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { useApp } from '../app-context.jsx';
@@ -39,7 +39,7 @@ function Overview() {
 }
 
 function Users({ confirm }) {
-  const { user: me, fail } = useApp();
+  const { fail } = useApp();
   const load = useLoad(() => api('/admin/users'));
   const patch = (id, body) => api(`/admin/users/${id}`, { method: 'PATCH', body }).then(load.reload).catch(fail);
   if (!load.data) return <Status load={load} />;
@@ -50,13 +50,10 @@ function Users({ confirm }) {
           <Cell>{u.name} {u.blocked && <span className="tag text-bad">Blocked</span>}</Cell>
           <Cell>{u.email}</Cell><Cell>{u.role}</Cell><Cell>{new Date(u.createdAt).toLocaleDateString()}</Cell>
           <Cell>
-            {u.id === me.id ? <span className="muted">You</span> : (
-              <span className="flex gap-1">
-                <button type="button" className="btn btn-sm" onClick={() => patch(u.id, { role: u.role === 'admin' ? 'user' : 'admin' })}>{u.role === 'admin' ? 'Make user' : 'Make admin'}</button>
-                <button type="button" className="btn btn-sm" onClick={() => patch(u.id, { blocked: !u.blocked })}>{u.blocked ? 'Unblock' : 'Block'}</button>
-                <button type="button" className="btn btn-sm btn-danger" onClick={() => confirm(`Delete ${u.name} and all of their projects?`, () => api(`/admin/users/${u.id}`, { method: 'DELETE' }).then(load.reload))}>Delete</button>
-              </span>
-            )}
+            <span className="flex gap-1">
+              <button type="button" className="btn btn-sm" onClick={() => patch(u.id, { blocked: !u.blocked })}>{u.blocked ? 'Unblock' : 'Block'}</button>
+              <button type="button" className="btn btn-sm btn-danger" onClick={() => confirm(`Delete ${u.name} and all of their projects?`, () => api(`/admin/users/${u.id}`, { method: 'DELETE' }).then(load.reload))}>Delete</button>
+            </span>
           </Cell>
         </tr>
       ))}
@@ -147,21 +144,95 @@ function ChallengeAdmin({ confirm }) {
   );
 }
 
-const TABS = { overview: ['Overview', Overview], users: ['Users', Users], content: ['Content', Content], challenges: ['Challenges', ChallengeAdmin] };
+const AGENTS = {
+  planner: ['Agent 1 · Planner', 'Breaks the request into steps'],
+  coder: ['Agent 2 · Coder', 'Writes the file changes'],
+  reviewer: ['Agent 3 · Reviewer', 'Checks the code, sends it back if it fails'],
+  tutor: ['Agent 4 · Tutor', 'Explains the result to the student'],
+  fallback: ['Backup · OpenRouter', 'Used only when every Gemini key has failed'],
+};
 
-export default function Admin() {
+function AiAgents() {
+  const { fail } = useApp();
+  const load = useLoad(() => api('/admin/ai-keys'));
+  const [tests, setTests] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const test = async () => {
+    setBusy(true);
+    try {
+      const data = await api('/admin/ai-keys/test', { method: 'POST' });
+      setTests(Object.fromEntries(data.results.map((r) => [r.label, r])));
+      load.setData({ agents: data.agents, fallback: data.fallback });
+    } catch (error) {
+      fail(error);
+    }
+    setBusy(false);
+  };
+  const d = load.data;
+  if (!d) return <Status load={load} />;
+  return (
+    <>
+      <p className="muted max-w-2xl text-sm">Each agent uses its own Gemini key and borrows the others if it fails. OpenRouter answers only when all Gemini keys are down. Keys are set in <code>server/.env</code> and shown here masked.</p>
+      <button type="button" className="btn btn-primary btn-sm mt-3" disabled={busy} onClick={test}>{busy ? 'Testing…' : 'Test all keys'}</button>
+      <ul className="mt-3 grid gap-3 md:grid-cols-2">
+        {[...d.agents, d.fallback].map((a) => {
+          const [name, job] = AGENTS[a.role];
+          const result = tests?.[a.label];
+          return (
+            <li key={a.label} className="card p-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <h3>{name}</h3>
+                {!a.configured ? <span className="tag text-bad">No key</span> : result ? <span className={`tag ${result.ok ? 'text-ok' : 'text-bad'}`}>{result.ok ? `Works · ${result.ms} ms` : 'Failed'}</span> : a.cooling ? <span className="tag text-warn">Resting</span> : <span className="tag">Ready</span>}
+              </div>
+              <p className="muted text-xs">{job}</p>
+              <p className="mt-2 font-mono text-xs">{a.configured ? a.key : 'Not set'} · {a.model}</p>
+              <p className="muted mt-1 text-xs">{a.ok} answered · {a.failed} failed{a.lastAt ? ` · last used ${when(a.lastAt)}` : ''}</p>
+              {(result?.error || a.lastError) && <p className="mt-1 break-words text-xs text-bad">{result?.error || a.lastError}</p>}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+const TABS = { overview: ['Overview', Overview], agents: ['AI agents', AiAgents], users: ['Users', Users], content: ['Content', Content], challenges: ['Challenges', ChallengeAdmin] };
+
+function Portal({ onLock }) {
   const [tab, setTab] = useState('overview');
   const [ask, setAsk] = useState(null);
   const View = TABS[tab][1];
   const confirm = (message, run) => setAsk({ title: 'Please confirm', message, action: 'Delete', danger: true, run });
   return (
     <div className="page">
-      <h1>Administration</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1>Administration</h1>
+        <button type="button" className="btn btn-sm" onClick={onLock}>Lock portal</button>
+      </div>
       <div className="my-4 flex flex-wrap gap-1">
         {Object.entries(TABS).map(([id, [label]]) => <button key={id} type="button" className={`btn btn-sm ${tab === id ? 'btn-on' : ''}`} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
       </div>
       <View confirm={confirm} />
       <Ask ask={ask} onClose={() => setAsk(null)} />
+    </div>
+  );
+}
+
+/** The portal is locked behind its own password. It does not use the CodePilot login. */
+export default function Admin() {
+  const [open, setOpen] = useState(null);
+  useEffect(() => {
+    api('/admin/session').then((d) => setOpen(d.admin)).catch(() => setOpen(false));
+  }, []);
+  if (open === null) return <p className="muted py-16 text-center">Loading…</p>;
+  if (open) return <Portal onLock={() => api('/admin/logout', { method: 'POST' }).finally(() => setOpen(false))} />;
+  return (
+    <div className="page max-w-sm">
+      <h1>Admin portal</h1>
+      <p className="muted mb-4 mt-1 text-sm">Enter the admin password to continue.</p>
+      <Form submit="Unlock" onSubmit={async ({ password }) => { await api('/admin/login', { method: 'POST', body: { password } }); setOpen(true); }}>
+        <Field label="Password"><input name="password" type="password" className="input" autoComplete="off" autoFocus required /></Field>
+      </Form>
     </div>
   );
 }

@@ -6,7 +6,8 @@ import { requireUser } from '../middleware/auth.js';
 import { aiLimit } from '../middleware/limit.js';
 import { HttpError } from '../middleware/error.js';
 import { editableProject } from '../services/access.js';
-import { ACTIONS, complete, outputLimit, parseEdits, parseWebsite, systemFor } from '../services/ai.js';
+import { ACTIONS, parseWebsite, systemFor, complete, outputLimit } from '../services/ai.js';
+import { runAgents } from '../services/agents.js';
 import { fileList, fileName, MAX_FILE_CHARS } from '../services/files.js';
 
 const router = Router();
@@ -73,35 +74,26 @@ router.post('/', aiLimit, async (req, res) => {
   // Only the gist of older turns is worth paying for.
   const history = first < 0 ? [] : body.history.slice(first).map(({ role, content }) => ({ role, content: content.slice(0, 1500) }));
   const messages = [...history, { role: 'user', content: prompt(body) || 'Help me with this.' }];
-  let answer = await answerFor(body.action, messages);
-  let edits;
-  if (body.action === 'edit') {
-    const names = body.files.map((f) => f.name);
-    edits = parseEdits(answer, names, body.files);
-    // Code that did not arrive as file blocks cannot be applied, so ask once more.
-    const unusable = edits.broken || (!edits.files.length && !edits.deletes.length && /```|<file\b|<change\b/.test(answer));
-    if (unusable) {
-      answer = await complete(systemFor(body.action), [...messages, { role: 'assistant', content: answer }, {
-        role: 'user',
-        content: 'That cannot be applied. Answer again, giving every changed file completely inside <file name="exact-file-name"> ... </file>.',
-      }], outputLimit(body.action));
-      edits = parseEdits(answer, names, body.files);
-    }
-    if (edits.broken) throw new HttpError(502, 'The AI answer was cut off or unreadable. Ask for a smaller change and try again.');
-  }
+  // Edits go through the team of agents (plan, code, test, review, explain). Everything else is one question.
+  const team = body.action === 'edit' ? await runAgents({ request: body.question, files: body.files, messages }) : null;
+  const answer = team ? '' : await answerFor(body.action, messages);
   await AiUsage.create({ user: req.user._id, action: body.action });
 
   if (body.action === 'website') return res.json({ files: fileList.parse(parseWebsite(answer)) });
   let reply = { answer };
   let saved = answer;
   if (body.action === 'edit') {
-    const { message, files, deletes } = edits;
+    const { message, files, deletes } = team;
     const changes = {
       files: files.filter((f) => fileName.safeParse(f.name).success && f.content.length <= MAX_FILE_CHARS),
       deletes: deletes.filter((name) => body.files.some((f) => f.name === name)),
     };
     const names = [...changes.files.map((f) => f.name), ...changes.deletes];
-    reply = { answer: message || (names.length ? 'Here are the changes.' : 'No changes were proposed.'), changes };
+    reply = {
+      answer: message || (names.length ? 'Here are the changes.' : 'No changes were proposed.'),
+      changes,
+      agents: { trace: team.trace, rounds: team.rounds, approved: team.approved, concerns: team.concerns },
+    };
     saved = names.length ? `${reply.answer}\n\n_Proposed changes to ${names.join(', ')}_` : reply.answer;
   }
   if (project) {

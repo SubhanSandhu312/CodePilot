@@ -69,7 +69,11 @@ const BRIDGE = `<script>(() => {
     const walk = (list, file, media) => {
       for (const rule of list) {
         if (rule.selectorText) {
-          if (el.matches(rule.selectorText)) found.push({ file, media, selector: rule.selectorText, style: rule.style.cssText.slice(0, 300) });
+          if (el.matches(rule.selectorText)) {
+            let count = 0;
+            try { count = document.querySelectorAll(rule.selectorText).length; } catch { /* not a valid selector here */ }
+            found.push({ file, media, selector: rule.selectorText, style: rule.style.cssText.slice(0, 300), count });
+          }
         } else if (rule.cssRules && (!rule.media || matchMedia(rule.media.mediaText).matches)) walk(rule.cssRules, file, rule.media ? rule.media.mediaText : media);
       }
     };
@@ -102,11 +106,84 @@ const BRIDGE = `<script>(() => {
     const tag = el.tagName.toLowerCase();
     return { tag, id: el.id, classes: [...el.classList], index: [...document.getElementsByTagName(tag)].indexOf(el), html, rules, handlers: handlersFor(el), computed };
   };
+  /* "Drag to code": move an element with the pointer, then tell the editor how far it went. */
+  let dragging = false;
+  let drag = null;
+  let moved = null;
+  const restore = (m) => {
+    if (!m) return;
+    if (m.style === null) m.el.removeAttribute('style'); else m.el.setAttribute('style', m.style);
+  };
+  const place = (d, dx, dy) => {
+    const el = d.el;
+    if (d.method === 'relative') {
+      el.style.position = 'relative';
+      el.style.left = dx + 'px';
+      el.style.top = dy + 'px';
+    } else {
+      el.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)' + (d.base === 'none' ? '' : ' ' + d.base);
+    }
+  };
   add.call(window, 'message', (e) => {
     if (e.source !== parent || !e.data || e.data.source !== 'codepilot-parent') return;
-    inspecting = e.data.inspect;
-    if (!inspecting) mark(null);
+    if ('inspect' in e.data) {
+      inspecting = e.data.inspect;
+      if (!inspecting) mark(null);
+    }
+    if ('drag' in e.data) {
+      dragging = e.data.drag;
+      document.documentElement.style.cursor = dragging ? 'grab' : '';
+      if (!dragging) { restore(moved); moved = null; }
+    }
+    if (e.data.undoMove) { restore(moved); moved = null; }
+    if (e.data.keepMove) moved = null;
   });
+  add.call(window, 'pointerdown', (e) => {
+    if (!dragging || e.button !== 0 || !(e.target instanceof Element)) return;
+    const el = e.target;
+    if (el === document.documentElement || el === document.body) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    restore(moved);
+    moved = null;
+    const style = getComputedStyle(el);
+    const inline = el.getAttribute('style');
+    const flow = style.display === 'inline' && !(el instanceof HTMLImageElement);
+    const method = style.position === 'absolute' || style.position === 'fixed' ? 'offset' : flow ? 'relative' : 'translate';
+    const num = (v) => (parseFloat(v) || 0);
+    drag = {
+      el, x: e.clientX, y: e.clientY, dx: 0, dy: 0, method, style: inline, base: style.transform,
+      from: { left: num(style.left), top: num(style.top), right: num(style.right), bottom: num(style.bottom) },
+      info: (() => { const tag = el.tagName.toLowerCase(); return { tag, id: el.id, classes: [...el.classList], index: [...document.getElementsByTagName(tag)].indexOf(el), inline, rules: rulesFor(el) }; })(),
+    };
+    el.style.cursor = 'grabbing';
+    el.style.userSelect = 'none';
+  }, true);
+  add.call(window, 'pointermove', (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    drag.dx = Math.round(e.clientX - drag.x);
+    drag.dy = Math.round(e.clientY - drag.y);
+    place(drag, drag.dx, drag.dy);
+  }, true);
+  const drop = () => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    if (Math.abs(d.dx) < 3 && Math.abs(d.dy) < 3) { restore(d); return; }
+    // Back to how the page wrote it, then show the move without the helper styles.
+    if (d.style === null) d.el.removeAttribute('style'); else d.el.setAttribute('style', d.style);
+    place(d, d.dx, d.dy);
+    moved = d;
+    send({ move: { ...d.info, dx: d.dx, dy: d.dy, method: d.method, from: d.from } });
+  };
+  add.call(window, 'pointerup', drop, true);
+  add.call(window, 'pointercancel', drop, true);
+  add.call(window, 'click', (e) => {
+    if (!dragging) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
   add.call(window, 'click', (e) => {
     if (!inspecting) return;
     e.preventDefault();

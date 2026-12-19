@@ -17,6 +17,9 @@ process.env.AI_BACKUP_PROVIDER = 'gemini';
 process.env.AI_BACKUP_MODEL = '';
 process.env.AI_BACKUP_BASE_URL = '';
 process.env.SMTP_URL = '';
+for (const role of ['PLANNER', 'CODER', 'REVIEWER', 'TUTOR']) process.env[`GEMINI_KEY_${role}`] = '';
+process.env.OPENROUTER_API_KEY = '';
+process.env.ADMIN_PASSWORD = 'admin123';
 
 const { createApp } = await import('../src/app.js');
 const { config } = await import('../src/config.js');
@@ -200,6 +203,16 @@ test('live collaboration syncs and persists', async () => {
   socket.close();
 });
 
+/** A fake Gemini that answers as each agent would. `coder` is a reply, or a function returning the next one. */
+const team = (coder, seen = []) => async (url, options) => {
+  const sent = JSON.parse(options.body);
+  const system = sent.systemInstruction.parts[0].text;
+  const role = /Planner agent/.test(system) ? 'planner' : /Reviewer agent/.test(system) ? 'reviewer' : /Tutor agent/.test(system) ? 'tutor' : 'coder';
+  seen.push(role);
+  const text = { planner: () => '{"goal":"Do it","steps":["one"]}', reviewer: () => '{"approved":true,"issues":[],"summary":"Looks right"}', tutor: () => 'Tutor note.', coder: () => (typeof coder === 'function' ? coder() : coder) }[role]();
+  return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }));
+};
+
 test('AI: not configured, validation, answers, history, website', async () => {
   const body = { action: 'explain', code: 'let a = 1;', projectId: project.id };
   await alice.post('/api/ai').send(body).expect(503);
@@ -232,14 +245,18 @@ test('AI: not configured, validation, answers, history, website', async () => {
 
 test('AI: edit answers become reviewable file changes', async () => {
   const originalFetch = globalThis.fetch;
-  let reply = 'Made it red.\n<file name="style.css">\n\u0060\u0060\u0060css\np { color: red; }\n\u0060\u0060\u0060\n</file>\n<file name="../evil.js">\nx\n</file>\n<delete name="old.js"/>\n<delete name="ghost.js"/>';
-  globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: reply }] } }] }));
+  let reply = 'Made it red.\n<file name="style.css">\n\u0060\u0060\u0060css\np { color: red; }\n\u0060\u0060\u0060\n</file>\n<delete name="old.js"/>\n<delete name="ghost.js"/>';
+  const seen = [];
+  globalThis.fetch = team(() => reply, seen);
   config.ai.key = 'test-key';
   try {
     const body = { action: 'edit', question: 'make it red', files: [{ name: 'old.js', content: 'a' }] };
     const res = await alice.post('/api/ai').send(body).expect(200);
-    assert.equal(res.body.answer, 'Made it red.');
+    assert.equal(res.body.answer, 'Tutor note.');
     assert.deepEqual(res.body.changes, { files: [{ name: 'style.css', content: 'p { color: red; }\n' }], deletes: ['old.js'] });
+    assert.deepEqual(seen, ['planner', 'coder', 'reviewer', 'tutor']);
+    assert.deepEqual(res.body.agents.trace.map((t) => t.agent), ['planner', 'coder', 'tester', 'reviewer', 'tutor']);
+    assert.equal(res.body.agents.approved, true);
     reply = 'Done.\n<file name="a.js">\nlet half';
     await alice.post('/api/ai').send(body).expect(502);
     await alice.post('/api/ai').send({ ...body, files: [{ name: 'big.js', content: 'x'.repeat(60_001) }] }).expect(400);
@@ -249,13 +266,77 @@ test('AI: edit answers become reviewable file changes', async () => {
   }
 });
 
+test('AI: coder and reviewer loop until the code passes', async () => {
+  const originalFetch = globalThis.fetch;
+  const drafts = [
+    '<file name="a.js">\nlet = ;\n</file>', // fails the tester
+    '<file name="a.js">\nconst a = 1;\n</file>', // passes the tester, fails the reviewer
+    '<file name="a.js">\nconst a = 2;\n</file>', // approved
+  ];
+  const seen = [];
+  let verdicts = 0;
+  const fake = team(() => drafts.shift(), seen);
+  globalThis.fetch = async (url, options) => {
+    const system = JSON.parse(options.body).systemInstruction.parts[0].text;
+    if (/Reviewer agent/.test(system) && verdicts++ === 0) {
+      seen.push('reviewer');
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"approved":false,"issues":["a should be 2"],"summary":"no"}' }] } }] }));
+    }
+    return fake(url, options);
+  };
+  config.ai.key = 'test-key';
+  try {
+    const res = await alice.post('/api/ai').send({ action: 'edit', question: 'set a', files: [{ name: 'a.js', content: 'const a = 0;' }] }).expect(200);
+    assert.deepEqual(res.body.changes.files, [{ name: 'a.js', content: 'const a = 2;\n' }]);
+    assert.deepEqual(seen, ['planner', 'coder', 'coder', 'reviewer', 'coder', 'reviewer', 'tutor']);
+    const [tester1, tester2] = res.body.agents.trace.filter((t) => t.agent === 'tester');
+    assert.equal(tester1.status, 'issues');
+    assert.match(tester1.note, /syntax error/);
+    assert.equal(tester2.status, 'ok');
+    assert.equal(res.body.agents.rounds, 3);
+    assert.equal(res.body.agents.approved, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    config.ai.key = '';
+  }
+});
+
+test('AI: an agent falls back to other keys, then to OpenRouter', async () => {
+  const originalFetch = globalThis.fetch;
+  const hosts = [];
+  const { keys, openrouter } = config.ai.agents;
+  Object.assign(keys, { planner: 'plan-key', coder: 'code-key', reviewer: 'review-key', tutor: 'tutor-key' });
+  Object.assign(openrouter, { key: 'or-key', model: 'free', baseUrl: 'https://openrouter.ai/api/v1' });
+  const used = [];
+  globalThis.fetch = async (url, options) => {
+    hosts.push(new URL(url).host);
+    const key = options.headers['x-goog-api-key'];
+    used.push(key ?? 'openrouter');
+    // Every Gemini key is rate limited except none: only OpenRouter answers.
+    if (key) return new Response('quota', { status: 429 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: 'from openrouter' } }] }));
+  };
+  try {
+    const res = await alice.post('/api/ai').send({ action: 'edit', question: 'x', files: [{ name: 'a.js', content: 'a' }] }).expect(200);
+    assert.equal(res.body.answer, 'from openrouter');
+    // The coder is the first agent to need a key after the planner failed over.
+    assert.ok(used.includes('openrouter'));
+    assert.equal(used.find((k) => k !== 'openrouter'), 'plan-key', 'the planner tries its own key first');
+    assert.ok(['plan-key', 'code-key', 'review-key', 'tutor-key'].every((k) => used.includes(k)), 'all four Gemini keys were tried');
+  } finally {
+    globalThis.fetch = originalFetch;
+    Object.assign(keys, { planner: '', coder: '', reviewer: '', tutor: '' });
+    Object.assign(openrouter, { key: '' });
+  }
+});
+
 test('AI: unnamed file blocks are placed, and unusable answers are retried', async () => {
   const originalFetch = globalThis.fetch;
   const replies = [
     'Colours.\n<file language="html"> <!DOCTYPE html>\n<p>1</p> </file> <file language="css"> p { color: blue; } </file>',
     'Here:\n\u0060\u0060\u0060css\np {}\n\u0060\u0060\u0060', 'Done.\n<file name="main.css">\np {}\n</file>',
   ];
-  globalThis.fetch = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: replies.shift() }] } }] }));
+  globalThis.fetch = team(() => replies.shift());
   config.ai.key = 'test-key';
   try {
     const body = { action: 'edit', question: 'colour it', files: [{ name: 'index.html', content: 'a' }, { name: 'main.css', content: 'b' }] };
@@ -273,10 +354,11 @@ test('AI: unnamed file blocks are placed, and unusable answers are retried', asy
 test('AI: short change blocks are applied, repeats are served from cache', async () => {
   const originalFetch = globalThis.fetch;
   let calls = 0;
-  let reply = 'Blue.\n<change name="a.css">\n<old>\ncolor: black;\n</old>\n<new>\n  color: blue;\n</new>\n</change>';
-  globalThis.fetch = async () => {
+  const reply = 'Blue.\n<change name="a.css">\n<old>\ncolor: black;\n</old>\n<new>\n  color: blue;\n</new>\n</change>';
+  const fake = team(reply);
+  globalThis.fetch = async (url, options) => {
     calls++;
-    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: reply }] } }] }));
+    return fake(url, options);
   };
   config.ai.key = 'test-key';
   try {
@@ -285,6 +367,10 @@ test('AI: short change blocks are applied, repeats are served from cache', async
     assert.deepEqual(res.body.changes.files, [{ name: 'a.css', content: 'p {\n  color: blue;\n}\n' }]);
     calls = 0;
     const ask = { action: 'explain', code: 'let cached = true;' };
+    globalThis.fetch = async () => {
+      calls++;
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }));
+    };
     await alice.post('/api/ai').send(ask).expect(200);
     await alice.post('/api/ai').send(ask).expect(200);
     assert.equal(calls, 1);
@@ -347,11 +433,22 @@ test('built-in challenges are stored exactly as written', async () => {
   }
 });
 
-test('admin is role protected and can moderate', async () => {
-  await alice.get('/api/admin/overview').expect(403);
-  const root = await signUp('rooty');
-  await User.updateOne({ email: 'rooty@test.dev' }, { role: 'admin' });
+test('admin portal needs the admin password and can moderate', async () => {
+  // A normal account is not enough, and neither is a wrong password.
+  await alice.get('/api/admin/overview').expect(401);
+  const root = client();
+  await root.get('/api/admin/overview').expect(401);
+  await root.post('/api/admin/login').send({ password: 'wrong' }).expect(401);
+  assert.equal((await root.get('/api/admin/session').expect(200)).body.admin, false);
+  await root.post('/api/admin/login').send({ password: 'admin123' }).expect(200);
+  assert.equal((await root.get('/api/admin/session').expect(200)).body.admin, true);
   await root.get('/api/admin/overview').expect(200);
+  const keys = (await root.get('/api/admin/ai-keys').expect(200)).body;
+  assert.deepEqual(keys.agents.map((a) => a.role), ['planner', 'coder', 'reviewer', 'tutor']);
+  assert.ok(keys.agents.every((a) => !a.key || a.key.length < 15), 'keys are masked');
+  await root.post('/api/admin/logout').expect(204);
+  await root.get('/api/admin/overview').expect(401);
+  await root.post('/api/admin/login').send({ password: 'admin123' }).expect(200);
   const reports = (await root.get('/api/admin/reports').expect(200)).body.reports;
   assert.equal(reports.length, 1);
   await root.patch(`/api/admin/reports/${reports[0].id}`).expect(200);
@@ -360,7 +457,6 @@ test('admin is role protected and can moderate', async () => {
   await root.delete('/api/admin/challenges/double-it').expect(204);
   await root.patch(`/api/admin/users/${bob.user.id}`).send({ blocked: true }).expect(200);
   await bob.get('/api/projects').expect(401);
-  await root.delete(`/api/admin/users/${root.user.id}`).expect(400);
   await root.delete(`/api/admin/projects/${project.id}`).expect(204);
 });
 
@@ -383,4 +479,21 @@ test('review finds design, validation and bug problems without AI', () => {
   ]);
   const found = issues.map((i) => i.category);
   for (const wanted of ['Colour', 'Navigation', 'Bugs', 'Naming', 'Validation']) assert.ok(found.includes(wanted), wanted);
+});
+
+test('tester agent finds broken code without a model', async () => {
+  const { testFiles, readJson } = await import('../src/services/agents.js');
+  const files = [
+    { name: 'index.html', content: '<div><script src="missing.js"></script><link rel="stylesheet" href="style.css">' },
+    { name: 'style.css', content: 'p { color: red;' },
+    { name: 'app.js', content: 'let = ;' },
+    { name: 'ok.js', content: 'const a = () => 1;' },
+    { name: '../evil.js', content: 'x' },
+  ];
+  const issues = testFiles(files, new Set(files.map((f) => f.name)));
+  for (const expected of [/missing\.js/, /1 <div> opened but 0 closed/, /CSS has 1/, /app\.js: JavaScript syntax error/, /not a valid file name/]) assert.ok(issues.some((i) => expected.test(i)), String(expected));
+  assert.ok(!issues.some((i) => i.includes('ok.js')));
+  assert.ok(!issues.some((i) => i.includes('style.css" points')));
+  assert.deepEqual(readJson('Sure!\n```json\n{"approved":true}\n```'), { approved: true });
+  assert.equal(readJson('no json here'), null);
 });

@@ -3,12 +3,34 @@ import { z } from 'zod';
 import { User } from '../models/User.js';
 import { Project } from '../models/Project.js';
 import { Activity, AiUsage, Challenge, Report, Submission } from '../models/index.js';
-import { requireAdmin, requireUser } from '../middleware/auth.js';
+import { ADMIN_COOKIE, adminPasswordMatches, hasAdminSession, requireAdminPortal, startAdminSession } from '../middleware/auth.js';
+import { adminLimit } from '../middleware/limit.js';
+import { keyReport, pingKeys } from '../services/ai.js';
 import { HttpError } from '../middleware/error.js';
 import { deleteAccount, deleteProject } from '../services/cleanup.js';
 
 const router = Router();
-router.use(requireUser, requireAdmin);
+
+// The portal has its own password. It does not depend on a CodePilot account.
+router.post('/login', adminLimit, (req, res) => {
+  const { password } = z.object({ password: z.string().max(200) }).parse(req.body);
+  if (!adminPasswordMatches(password)) throw new HttpError(401, 'Wrong admin password');
+  startAdminSession(res);
+  res.json({ ok: true });
+});
+router.post('/logout', (req, res) => {
+  res.clearCookie(ADMIN_COOKIE, { path: '/api/admin' });
+  res.status(204).end();
+});
+router.get('/session', (req, res) => res.json({ admin: hasAdminSession(req) }));
+
+router.use(requireAdminPortal);
+
+router.get('/ai-keys', (req, res) => res.json(keyReport()));
+router.post('/ai-keys/test', async (req, res) => {
+  const results = await pingKeys();
+  res.json({ results, ...keyReport() });
+});
 
 router.get('/overview', async (req, res) => {
   const [users, projects, publicCount, submissions, ai, activity] = await Promise.all([
@@ -32,7 +54,6 @@ router.get('/users', async (req, res) => {
 });
 
 const otherUser = async (req) => {
-  if (req.params.id === String(req.user._id)) throw new HttpError(400, 'You cannot change your own account here');
   const user = await User.findById(req.params.id);
   if (!user) throw new HttpError(404, 'User not found');
   return user;

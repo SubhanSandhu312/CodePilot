@@ -32,7 +32,7 @@ export default function Shell() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const links = user
-    ? [['/dashboard', 'Dashboard'], ['/workspace', 'Projects'], ['/ai', 'AI Studio'], ['/learn', 'Learn'], ['/challenges', 'Challenges'], ['/gallery', 'Community'], ...(user.role === 'admin' ? [['/admin', 'Admin']] : [])]
+    ? [['/dashboard', 'Dashboard'], ['/workspace', 'Projects'], ['/ai', 'AI Studio'], ['/learn', 'Learn'], ['/challenges', 'Challenges'], ['/gallery', 'Community']]
     : [['/gallery', 'Community']];
 
   const nav = links.map(([to, label]) => (
@@ -70,6 +70,7 @@ export default function Shell() {
         {open && <nav className="glass mt-2 flex flex-col rounded-3xl p-2 lg:hidden" aria-label="Main">{nav}</nav>}
       </header>
       <main id="main" className="flex-1"><Outlet /></main>
+      <footer className="muted py-4 text-center text-xs"><Link to="/admin" className="no-underline hover:text-text">Admin portal</Link></footer>
     </div>
   );
 }

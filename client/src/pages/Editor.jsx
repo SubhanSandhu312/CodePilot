@@ -20,6 +20,7 @@ import ShareDialog from '../editor/ShareDialog.jsx';
 import InspectPanel from '../editor/InspectPanel.jsx';
 import ErrorDetective from '../editor/ErrorDetective.jsx';
 import { investigate } from '../lib/errors.js';
+import { describeMove, planMove } from '../lib/moveCode.js';
 
 const STATUS = { saved: 'Saved', unsaved: 'Unsaved changes', saving: 'Saving…', error: 'Not saved, retrying', live: 'Live', connecting: 'Connecting…', offline: 'Offline, reconnecting' };
 const LAYOUTS = [['split', 'Code and preview side by side', Columns2], ['stack', 'Preview under code', Rows2]];
@@ -300,7 +301,16 @@ function Workbench({ project, patchProject, reload, sharing, setSharing }) {
     </div>
   );
 
-  const preview = <Preview files={files} activeFile={active} onFix={(error) => setProblem(investigate(error, filesRef.current))} onInspect={inspected} />;
+  const applyMove = async (plan) => {
+    await applyChanges(plan.changes, 'Before moving an element');
+    setTimeout(() => openAt(plan.file, plan.line), 200);
+  };
+  const askAboutMove = (move, page) => askAI({
+    action: 'edit',
+    label: `Move <${move.tag}${move.id ? ` #${move.id}` : ''}> ${describeMove(move)}`,
+    question: `Move the element <${move.tag}${move.id ? ` id="${move.id}"` : ''}${move.classes.length ? ` class="${move.classes.join(' ')}"` : ''}> in ${page} by ${describeMove(move)} so the page looks like that. It is probably created by JavaScript, so find the code that makes it.`,
+  });
+  const preview = <Preview files={files} activeFile={active} onFix={(error) => setProblem(investigate(error, filesRef.current))} onInspect={inspected} onPlanMove={(move, page) => planMove(filesRef.current, move, page)} onApplyMove={applyMove} onAskMove={askAboutMove} />;
   const tree = <FileTree files={files} active={active} onOpen={open} onCreate={createFile} onRename={renameFile} onDelete={deleteFile} />;
   const sidePanel = side && (
     <div className="flex h-full min-h-0 flex-col bg-surface">

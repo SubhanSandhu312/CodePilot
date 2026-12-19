@@ -17,7 +17,7 @@ const password = z.string().min(8, 'use at least 8 characters').max(72);
 const name = z.string().trim().min(2).max(60);
 const hash = (value) => createHash('sha256').update(value).digest('hex');
 
-router.get('/config', (req, res) => res.json({ googleClientId: config.googleClientId, aiReady: Boolean(config.ai.key || config.ai.backup.key) }));
+router.get('/config', (req, res) => res.json({ googleClientId: config.googleClientId, aiReady: Boolean(config.ai.key || config.ai.backup.key || Object.values(config.ai.agents.keys).some(Boolean) || config.ai.agents.openrouter.key) }));
 
 router.post('/register', authLimit, async (req, res) => {
   const body = z.object({ name, email, password }).parse(req.body);

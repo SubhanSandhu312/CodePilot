@@ -40,7 +40,10 @@ A browser code editor for students and beginners, with a live preview, an AI tut
 - **Review panel:** "Review my project" (rule-based report with a checklist and download) and "Design critic" (contrast, spacing, typography, navigation, mobile, accessibility).
 - **Error detective:** the Investigate button on a console error explains it in plain words and can preview a fix.
 - **Explain my website:** click an element in the preview to see its HTML line, CSS rules and event handlers, then ask about it.
-- **Learning centre, challenges, dashboard and admin panel.**
+- **Multi-agent AI coding:** "Edit files" runs a team built with LangGraph. A **Planner** makes a plan, the **Coder** writes the change, a **Tester** checks syntax and file references without using AI, a **Reviewer** approves or sends it back, and a **Tutor** explains the result. Coder and Reviewer loop (up to `AGENT_MAX_ROUNDS`, default 3) until the review passes. Each answer has an expandable log of what every agent did.
+- **Drag to code:** in the preview, turn on the move tool, drag an element, and choose "Update code". CodePilot writes the matching CSS (or inline style) into your files; Undo puts the element back.
+- **Admin portal** at `/admin`, locked behind its own password (`ADMIN_PASSWORD`, default `admin123`): overview, AI agent keys and health, users, content moderation, challenges.
+- **Learning centre, challenges and dashboard.**
 
 To save AI tokens, reviews and error explanations run without AI, element questions send only that element's code, small edits return only the changed lines, reply length is capped, and a repeated question is answered from memory for ten minutes.
 
@@ -119,6 +122,10 @@ npm run make-admin -w server -- you@example.com
 | `CLIENT_URL` | Links in password reset messages. |
 | `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL` | All AI features. Provider is `gemini`, `anthropic` or `openai`. |
 | `AI_BACKUP_PROVIDER`, `AI_BACKUP_API_KEY`, `AI_BACKUP_MODEL`, `AI_BACKUP_BASE_URL` | Optional second AI service, used when the first one fails. |
+| `GEMINI_KEY_PLANNER`, `GEMINI_KEY_CODER`, `GEMINI_KEY_REVIEWER`, `GEMINI_KEY_TUTOR` | One Gemini key per agent. An agent whose key fails tries the other keys, then OpenRouter. `GEMINI_KEY_TUTOR` falls back to `AI_API_KEY`. |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_BASE_URL` | Last-resort backup for every agent. Falls back to the `AI_BACKUP_*` settings. |
+| `AGENT_MAX_ROUNDS` | Most coder/reviewer rounds per request (1 to 5, default 3). |
+| `ADMIN_PASSWORD` | Password for the admin portal at `/admin`. Defaults to `admin123`; change it before deploying. |
 | `SMTP_URL`, `MAIL_FROM` | Sending reset e-mails. Without it, the link is printed in the server console. |
 | `GOOGLE_CLIENT_ID` | The optional "Sign in with Google" button. |
 

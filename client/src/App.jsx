@@ -20,12 +20,11 @@ const Admin = page('Admin');
 
 const Loading = () => <p className="muted py-16 text-center">Loading…</p>;
 
-function Protected({ admin = false }) {
+function Protected() {
   const { user } = useApp();
   const location = useLocation();
   if (user === undefined) return <Loading />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  if (admin && user.role !== 'admin') return <Navigate to="/dashboard" replace />;
   return <Outlet />;
 }
 
@@ -61,9 +60,7 @@ export default function App() {
             <Route path="challenges/:slug" element={<Challenge />} />
             <Route path="settings" element={<Settings />} />
           </Route>
-          <Route element={<Protected admin />}>
-            <Route path="admin" element={<Admin />} />
-          </Route>
+          <Route path="admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
