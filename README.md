@@ -10,7 +10,7 @@ A browser code editor for students and beginners, with a live preview, an AI tut
 ![Node.js](https://img.shields.io/badge/Node.js-22-3aa8ff?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-5-17142b?style=for-the-badge&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-6d4aff?style=for-the-badge&logo=mongodb&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-Tailwind-3aa8ff?style=for-the-badge&logo=vite&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-Bootstrap-3aa8ff?style=for-the-badge&logo=vite&logoColor=white)
 
 **The MERN stack, built by team Noob Squad for Web Technologies at the Institute of Space Technology.**
 
@@ -51,7 +51,7 @@ To save AI tokens, reviews and error explanations run without AI, element questi
 
 | Layer | Tools |
 | --- | --- |
-| Front end | React 19, React Router, Vite, Tailwind CSS 4, Monaco, Yjs, Socket.IO client, lucide-react |
+| Front end | React 19, React Router, Vite, Bootstrap 5 (utilities), Monaco, Yjs, Socket.IO client, lucide-react |
 | Back end | Node.js 22, Express 5, Socket.IO, Zod, JWT in cookies, bcrypt, Helmet, rate limiting |
 | Database | MongoDB with Mongoose |
 | AI | Gemini, Anthropic or any OpenAI-compatible service, with an optional backup |
@@ -167,7 +167,7 @@ For production, build first, then start the server with `NODE_ENV=production`,
 
 ## Differences from the proposal
 
-- Styling uses Tailwind CSS, as the signed proposal says. Bootstrap is taught in a lesson.
+- Styling uses Bootstrap 5 (reset and utility classes, loaded through Sass) plus a small hand-written design system in `client/src/index.css`.
 - The preview sandbox also allows forms and alerts (`allow-forms allow-modals`). It still
   has no `allow-same-origin`, so user code cannot reach the signed-in session.
 

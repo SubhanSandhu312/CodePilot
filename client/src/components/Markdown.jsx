@@ -12,11 +12,11 @@ export default function Markdown({ text, actions }) {
         components={{
           pre: ({ node, children }) => (
             <div>
-              {actions && <div className="mb-1 flex gap-1">{actions(textOf(node).replace(/\n$/, ''))}</div>}
+              {actions && <div className="mb-1 d-flex gap-1">{actions(textOf(node).replace(/\n$/, ''))}</div>}
               <pre>{children}</pre>
             </div>
           ),
-          a: ({ children, href }) => <a href={href} target="_blank" rel="noreferrer" className="text-accent underline">{children}</a>,
+          a: ({ children, href }) => <a href={href} target="_blank" rel="noreferrer" className="text-accent text-decoration-underline">{children}</a>,
           // Images in answers could be used to send data to another site.
           img: ({ alt }) => <span className="muted">[image: {alt}]</span>,
         }}

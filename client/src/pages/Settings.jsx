@@ -16,7 +16,7 @@ async function toAvatar(file) {
 }
 
 const Section = ({ title, children }) => (
-  <section className="grid gap-4 border-t border-line py-6 md:grid-cols-[12rem_1fr]">
+  <section className="d-grid gap-4 border-top border-line py-6 md-grid-cols--12rem_1fr">
     <h2>{title}</h2>
     <div className="max-w-md">{children}</div>
   </section>
@@ -44,32 +44,32 @@ export default function Settings() {
   };
 
   return (
-    <div className="page !max-w-3xl">
+    <div className="page max-w-3xl">
       <h1 className="mb-4">Settings</h1>
       <Section title="Profile">
-        <div className="mb-4 flex items-center gap-3">
+        <div className="mb-4 d-flex align-items-center gap-3">
           <Avatar user={user} size={64} />
-          <label className="btn btn-sm cursor-pointer">Upload picture<input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={picture} /></label>
+          <label className="btn btn-sm cursor-pointer">Upload picture<input type="file" accept="image/png,image/jpeg,image/webp" className="visually-hidden" onChange={picture} /></label>
           {user.avatar && <button type="button" className="btn btn-sm" onClick={() => update({ avatar: '' }).catch(fail)}>Remove</button>}
         </div>
         <Form submit="Save profile" onSubmit={update}>
           <Field label="Name"><input name="name" className="input" defaultValue={user.name} required minLength={2} maxLength={60} /></Field>
           <Field label="About you"><textarea name="bio" className="input" rows={3} maxLength={300} defaultValue={user.bio} /></Field>
-          <p className="muted text-sm">{user.email}{user.role === 'admin' && ' · Administrator'}</p>
+          <p className="muted fs-sm">{user.email}{user.role === 'admin' && ' · Administrator'}</p>
         </Form>
       </Section>
 
       <Section title="Editor">
-        <div className="space-y-2 text-sm">
+        <div className="space-y-2 fs-sm">
           <Field label="Font size">
             <select className="input" value={prefs.fontSize} onChange={(e) => setPrefs({ fontSize: Number(e.target.value) })}>{[12, 13, 14, 16, 18, 20, 24].map((n) => <option key={n} value={n}>{n}px</option>)}</select>
           </Field>
           <Field label="Indent">
             <select className="input" value={prefs.tabSize} onChange={(e) => setPrefs({ tabSize: Number(e.target.value) })}><option value={2}>2 spaces</option><option value={4}>4 spaces</option></select>
           </Field>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={prefs.wordWrap} onChange={(e) => setPrefs({ wordWrap: e.target.checked })} /> Wrap long lines</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={prefs.minimap} onChange={(e) => setPrefs({ minimap: e.target.checked })} /> Show minimap</label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={theme === 'dark'} onChange={toggleTheme} /> Dark theme</label>
+          <label className="d-flex align-items-center gap-2"><input type="checkbox" checked={prefs.wordWrap} onChange={(e) => setPrefs({ wordWrap: e.target.checked })} /> Wrap long lines</label>
+          <label className="d-flex align-items-center gap-2"><input type="checkbox" checked={prefs.minimap} onChange={(e) => setPrefs({ minimap: e.target.checked })} /> Show minimap</label>
+          <label className="d-flex align-items-center gap-2"><input type="checkbox" checked={theme === 'dark'} onChange={toggleTheme} /> Dark theme</label>
           <p className="muted pt-2">Shortcuts: Ctrl+S save, Ctrl+Shift+S format, Ctrl+F find, Ctrl+H replace, F1 all editor commands.</p>
         </div>
       </Section>
@@ -90,7 +90,7 @@ export default function Settings() {
       </Section>
 
       <Section title="Account">
-        <p className="muted mb-3 text-sm">Deleting your account removes your projects, versions and history for good.</p>
+        <p className="muted mb-3 fs-sm">Deleting your account removes your projects, versions and history for good.</p>
         <button type="button" className="btn btn-danger" onClick={() => setAsk({ title: 'Delete account', message: 'This cannot be undone.', label: `Type ${user.email} to confirm`, max: 120, action: 'Delete my account', danger: true, run: async (value) => {
           if (value !== user.email) throw new Error('The e-mail does not match');
           await api('/auth/me', { method: 'DELETE' });

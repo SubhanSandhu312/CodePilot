@@ -27,13 +27,13 @@ function NewProject({ folders, onClose }) {
         <Field label="Name"><input name="name" className="input" required maxLength={80} autoFocus /></Field>
         <Field label="Description"><textarea name="description" className="input" rows={2} maxLength={300} /></Field>
         <fieldset>
-          <legend className="mb-1 text-sm font-medium">Start from</legend>
+          <legend className="mb-1 fs-sm fw-medium">Start from</legend>
           <Status load={templates} />
-          <div className="grid gap-1.5">
+          <div className="d-grid gap-1-5">
             {templates.data?.templates.map((t) => (
-              <label key={t.id} className="card flex cursor-pointer items-start gap-2 px-3 py-2 has-checked:border-accent has-checked:bg-accent-soft">
+              <label key={t.id} className="card d-flex cursor-pointer align-items-start gap-2 px-3 py-2 has-checked-border-accent has-checked-bg-accent-soft">
                 <input type="radio" name="type" value={t.id} defaultChecked={t.id === 'html'} className="mt-1" />
-                <span><span className="text-sm font-medium">{t.name}</span><span className="muted block text-xs">{t.description}</span></span>
+                <span><span className="fs-sm fw-medium">{t.name}</span><span className="muted d-block fs-xs">{t.description}</span></span>
               </label>
             ))}
           </div>
@@ -113,40 +113,40 @@ export default function Workspace() {
 
   return (
     <div className="page">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
         <h1>Projects</h1>
-        <div className="flex gap-2">
+        <div className="d-flex gap-2">
           <button type="button" className="btn" onClick={addFolder}><FolderPlus size={16} /> New folder</button>
           <button type="button" className="btn btn-primary" onClick={() => setParams({ new: '1' })}>New project</button>
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <input type="search" className="input !w-64" placeholder="Search projects" aria-label="Search projects" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <select className="input !w-auto" aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
+      <div className="mt-5 d-flex flex-wrap align-items-center gap-2">
+        <input type="search" className="input w-64" placeholder="Search projects" aria-label="Search projects" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <select className="input w-auto" aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value)}>
           {Object.entries(SORTS).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-1">
+      <div className="mt-3 d-flex flex-wrap align-items-center gap-1">
         {tabs.map(([id, label]) => <button key={id} type="button" className={`btn btn-sm ${filter === id ? 'btn-on' : ''}`} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
         {filter.startsWith('folder:') && <button type="button" className="btn btn-sm btn-danger" onClick={() => removeFolder(filter.slice(7))}>Delete folder</button>}
       </div>
 
       <Status load={load} />
       {load.data && shown.length === 0 && <p className="muted py-10 text-center">{all.length ? 'No projects match.' : 'You have no projects yet.'}</p>}
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-4 d-grid gap-3 sm-grid-cols-2 lg-grid-cols-3">
         {shown.map((p) => (
-          <li key={p.id} className="card flex flex-col p-4">
-            <div className="flex items-start justify-between gap-2">
-              <Link to={`/p/${p.id}`} className="min-w-0 truncate font-semibold hover:underline">{p.name}</Link>
+          <li key={p.id} className="card d-flex flex-column p-4">
+            <div className="d-flex align-items-start justify-content-between gap-2">
+              <Link to={`/p/${p.id}`} className="min-w-0 text-truncate fw-semibold hover:underline">{p.name}</Link>
               {p.isOwner && (
-                <button type="button" className="btn btn-icon -mt-1" aria-pressed={p.favorite} aria-label={p.favorite ? 'Remove from favorites' : 'Add to favorites'} onClick={() => act(() => api(`/projects/${p.id}`, { method: 'PUT', body: { favorite: !p.favorite } }))}>
+                <button type="button" className="btn btn-icon mt-n1" aria-pressed={p.favorite} aria-label={p.favorite ? 'Remove from favorites' : 'Add to favorites'} onClick={() => act(() => api(`/projects/${p.id}`, { method: 'PUT', body: { favorite: !p.favorite } }))}>
                   <Star size={16} className={p.favorite ? 'fill-accent text-accent' : ''} />
                 </button>
               )}
             </div>
-            <p className="muted mt-1 line-clamp-2 min-h-10 text-sm">{p.description || 'No description'}</p>
-            <p className="muted mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <p className="muted mt-1 line-clamp-2 min-h-10 fs-sm">{p.description || 'No description'}</p>
+            <p className="muted mt-2 d-flex flex-wrap align-items-center gap-2 fs-xs">
               <span>{p.fileCount} {p.fileCount === 1 ? 'file' : 'files'}</span>
               <span>edited {when(p.updatedAt)}</span>
               <span>created {new Date(p.createdAt).toLocaleDateString()}</span>
@@ -154,8 +154,8 @@ export default function Workspace() {
               {p.visibility === 'public' && <span className="tag">Public</span>}
               {p.shared && <span className="tag">Shared</span>}
             </p>
-            <div className="mt-3 flex items-center gap-0.5 border-t border-line pt-2">
-              <Link to={`/p/${p.id}`} className="btn btn-sm mr-auto">Open</Link>
+            <div className="mt-3 d-flex align-items-center gap-0-5 border-top border-line pt-2">
+              <Link to={`/p/${p.id}`} className="btn btn-sm me-auto">Open</Link>
               <button type="button" className="btn btn-icon" aria-label={`Duplicate ${p.name}`} title="Duplicate" onClick={() => act(() => api(`/projects/${p.id}/duplicate`, { method: 'POST' }).then(() => notify('Copy created')))}><Copy size={15} /></button>
               {p.isOwner ? (
                 <>

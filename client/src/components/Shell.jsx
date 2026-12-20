@@ -5,8 +5,8 @@ import { useApp } from '../app-context.jsx';
 
 export function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-2 font-semibold no-underline">
-      <span className="grid size-7 place-items-center rounded-lg bg-accent text-accent-text"><Code2 size={16} /></span>
+    <Link to="/" className="d-flex align-items-center gap-2 fw-semibold text-decoration-none">
+      <span className="d-grid size-7 place-items-center rounded-3 bg-accent text-accent-text"><Code2 size={16} /></span>
       CodePilot
     </Link>
   );
@@ -23,8 +23,8 @@ export function ThemeButton() {
 
 export function Avatar({ user, size = 28 }) {
   return user.avatar
-    ? <img src={user.avatar} alt="" width={size} height={size} className="rounded-full object-cover" style={{ width: size, height: size }} />
-    : <span className="grid place-items-center rounded-full bg-accent-soft text-sm font-semibold" style={{ width: size, height: size }}>{user.name[0].toUpperCase()}</span>;
+    ? <img src={user.avatar} alt="" width={size} height={size} className="rounded-pill object-cover" style={{ width: size, height: size }} />
+    : <span className="d-grid place-items-center rounded-pill bg-accent-soft fs-sm fw-semibold" style={{ width: size, height: size }}>{user.name[0].toUpperCase()}</span>;
 }
 
 export default function Shell() {
@@ -36,25 +36,25 @@ export default function Shell() {
     : [['/gallery', 'Community']];
 
   const nav = links.map(([to, label]) => (
-    <NavLink key={to} to={to} onClick={() => setOpen(false)} className={({ isActive }) => `rounded-full px-3 py-1.5 text-sm no-underline ${isActive ? 'bg-accent-soft font-medium text-accent' : 'muted hover:text-text'}`}>
+    <NavLink key={to} to={to} onClick={() => setOpen(false)} className={({ isActive }) => `rounded-pill px-3 py-1-5 fs-sm text-decoration-none ${isActive ? 'bg-accent-soft fw-medium text-accent' : 'muted hover-text-text'}`}>
       {label}
     </NavLink>
   ));
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:p-2">Skip to content</a>
-      <header className="sticky top-3 z-20 mx-3 mt-3 sm:mx-auto sm:w-full sm:max-w-6xl">
-        <div className="glass flex h-13 items-center gap-4 rounded-full px-4">
+    <div className="d-flex min-vh-100 flex-column">
+      <a href="#main" className="visually-hidden focus-not-sr-only focus-p-2">Skip to content</a>
+      <header className="position-sticky top-3 z-20 mx-3 mt-3 sm:mx-auto sm:w-full sm-max-w-6xl">
+        <div className="glass d-flex h-13 align-items-center gap-4 rounded-pill px-4">
           <Logo />
-          <nav className="hidden gap-0.5 lg:flex" aria-label="Main">{nav}</nav>
-          <div className="ml-auto flex items-center gap-1.5">
+          <nav className="d-none gap-0-5 d-lg-flex" aria-label="Main">{nav}</nav>
+          <div className="ms-auto d-flex align-items-center gap-1-5">
             <ThemeButton />
             {user ? (
               <>
-                <Link to="/settings" className="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm no-underline" aria-label="Settings and profile">
+                <Link to="/settings" className="d-flex align-items-center gap-2 rounded-2 px-1-5 py-1 fs-sm text-decoration-none" aria-label="Settings and profile">
                   <Avatar user={user} />
-                  <span className="hidden max-w-32 truncate sm:inline">{user.name}</span>
+                  <span className="d-none max-w-32 text-truncate d-sm-inline">{user.name}</span>
                 </Link>
                 <button type="button" className="btn btn-icon" aria-label="Log out" onClick={() => logout().then(() => navigate('/')).catch(fail)}><LogOut size={17} /></button>
               </>
@@ -64,13 +64,13 @@ export default function Shell() {
                 <Link to="/register" className="btn btn-primary btn-sm">Sign up</Link>
               </>
             )}
-            <button type="button" className="btn btn-icon lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><Menu size={18} /></button>
+            <button type="button" className="btn btn-icon d-lg-none" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><Menu size={18} /></button>
           </div>
         </div>
-        {open && <nav className="glass mt-2 flex flex-col rounded-3xl p-2 lg:hidden" aria-label="Main">{nav}</nav>}
+        {open && <nav className="glass mt-2 d-flex flex-column rounded-5 p-2 d-lg-none" aria-label="Main">{nav}</nav>}
       </header>
       <main id="main" className="flex-1"><Outlet /></main>
-      <footer className="muted py-4 text-center text-xs"><Link to="/admin" className="no-underline hover:text-text">Admin portal</Link></footer>
+      <footer className="muted py-4 text-center fs-xs"><Link to="/admin" className="text-decoration-none hover-text-text">Admin portal</Link></footer>
     </div>
   );
 }

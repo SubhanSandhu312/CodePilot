@@ -47,9 +47,9 @@ export function Modal({ title, onClose, children, wide = false }) {
       ref={ref}
       aria-label={title}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className={`card m-auto max-h-[90vh] w-[calc(100%-2rem)] p-0 text-text backdrop:bg-black/50 ${wide ? 'max-w-5xl' : 'max-w-md'}`}
+      className={`card m-auto max-h--90vh w--calc-100--2rem p-0 text-text backdrop-bg-black-50 ${wide ? 'max-w-5xl' : 'max-w-md'}`}
     >
-      <div className="flex items-center justify-between border-b border-line px-4 py-3">
+      <div className="d-flex align-items-center justify-content-between border-bottom border-line px-4 py-3">
         <h2>{title}</h2>
         <button type="button" className="btn btn-icon" aria-label="Close" onClick={onClose}><X size={18} /></button>
       </div>
@@ -60,10 +60,10 @@ export function Modal({ title, onClose, children, wide = false }) {
 
 export function Field({ label, hint, children }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-sm font-medium">{label}</span>
+    <label className="d-block">
+      <span className="mb-1 d-block fs-sm fw-medium">{label}</span>
       {children}
-      {hint && <span className="muted mt-1 block text-xs">{hint}</span>}
+      {hint && <span className="muted mt-1 d-block fs-xs">{hint}</span>}
     </label>
   );
 }
@@ -99,7 +99,7 @@ export function Ask({ ask, onClose }) {
   return (
     <Modal title={ask.title} onClose={onClose}>
       <Form submit={ask.action || 'Save'} danger={ask.danger} onSubmit={async ({ value }) => { await ask.run(value?.trim()); onClose(); }}>
-        {ask.message && <p className="muted text-sm">{ask.message}</p>}
+        {ask.message && <p className="muted fs-sm">{ask.message}</p>}
         {ask.label && (
           <Field label={ask.label}>
             <input name="value" className="input" defaultValue={ask.value} autoFocus required={!ask.optional} maxLength={ask.max || 80} />

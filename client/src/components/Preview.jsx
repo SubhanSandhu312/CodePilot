@@ -94,13 +94,13 @@ export default function Preview({ files, activeFile, onFix, onInspect, onPlanMov
   };
 
   return (
-    <div ref={box} className="flex h-full min-h-0 flex-col bg-surface">
-      <div className="flex flex-wrap items-center gap-1 border-b border-line px-2 py-1">
+    <div ref={box} className="d-flex h-100 min-h-0 flex-column bg-surface">
+      <div className="d-flex flex-wrap align-items-center gap-1 border-bottom border-line px-2 py-1">
         <button type="button" className="btn btn-primary btn-sm" onClick={run}><Play size={14} /> Run</button>
-        <label className="muted flex items-center gap-1 px-1 text-xs"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto</label>
+        <label className="muted d-flex align-items-center gap-1 px-1 fs-xs"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto</label>
         <button type="button" className="btn btn-icon" aria-label="Reload preview" title="Reload preview" onClick={() => setShown((s) => ({ ...s, run: s.run + 1 }))}><RotateCw size={15} /></button>
-        <span className="muted truncate font-mono text-xs">{current?.name ?? ''}</span>
-        <div className="ml-auto flex">
+        <span className="muted text-truncate font-mono fs-xs">{current?.name ?? ''}</span>
+        <div className="ms-auto d-flex">
           {onInspect && <button type="button" className={`btn btn-icon ${inspecting ? 'btn-on' : ''}`} aria-label="Explain an element" aria-pressed={inspecting} title="Click an element to explain it" onClick={() => { setInspecting((v) => !v); setDragging(false); setMove(null); }}><MousePointerClick size={15} /></button>}
           {onPlanMove && <button type="button" className={`btn btn-icon ${dragging ? 'btn-on' : ''}`} aria-label="Drag elements to move them" aria-pressed={dragging} title="Drag an element, then update the code to match" onClick={toggleDrag}><Move size={15} /></button>}
           {DEVICES.map(([name, size, Icon]) => (
@@ -109,8 +109,8 @@ export default function Preview({ files, activeFile, onFix, onInspect, onPlanMov
           <button type="button" className="btn btn-icon" aria-label="Full screen" title="Full screen" onClick={() => box.current.requestFullscreen?.()}><Maximize size={15} /></button>
         </div>
       </div>
-      <div className="relative min-h-0 flex-1">
-        <div className="absolute inset-0 overflow-auto bg-sunken">
+      <div className="position-relative min-h-0 flex-1">
+        <div className="position-absolute inset-0 overflow-auto bg-sunken">
           {shown.files ? (
             <iframe
               key={shown.run}
@@ -119,20 +119,20 @@ export default function Preview({ files, activeFile, onFix, onInspect, onPlanMov
               sandbox="allow-scripts allow-forms allow-modals"
               srcDoc={source}
               onLoad={tell}
-              className="mx-auto block h-full border-0 bg-white"
+              className="mx-auto d-block h-100 border-0 bg-white"
               style={{ width, maxWidth: '100%' }}
             />
-          ) : <p className="muted p-6 text-center text-sm">Press Run to see the page.</p>}
+          ) : <p className="muted p-6 text-center fs-sm">Press Run to see the page.</p>}
         </div>
-        {dragging && !move && <p className="pointer-events-none absolute inset-x-2 bottom-2 rounded-xl border border-line bg-surface px-3 py-1.5 text-center text-xs shadow">Drag any element to move it. Then choose whether to update the code.</p>}
+        {dragging && !move && <p className="pe-none position-absolute inset-x-2 bottom-2 rounded-xl border border-line bg-surface px-3 py-1-5 text-center fs-xs shadow-sm">Drag any element to move it. Then choose whether to update the code.</p>}
         {move && (
-          <div className="absolute inset-x-2 bottom-2 z-10 rounded-xl border border-line bg-surface p-3 text-sm shadow-lg" role="status">
+          <div className="position-absolute inset-x-2 bottom-2 z-10 rounded-xl border border-line bg-surface p-3 fs-sm shadow-lg" role="status">
             <p><b className="font-mono">{label(move.data)}</b> moved {describeMove(move.data)}</p>
             {move.plan.ok
-              ? <p className="muted mt-0.5 break-words font-mono text-xs">Will write {move.plan.summary}</p>
-              : <p className="mt-0.5 text-xs text-warn">{move.plan.reason}</p>}
+              ? <p className="muted mt-0-5 break-words font-mono fs-xs">Will write {move.plan.summary}</p>
+              : <p className="mt-0-5 fs-xs text-warn">{move.plan.reason}</p>}
             {moveState.error && <p className="error mt-1" role="alert">{moveState.error}</p>}
-            <div className="mt-2 flex flex-wrap gap-1">
+            <div className="mt-2 d-flex flex-wrap gap-1">
               {move.plan.ok
                 ? <button type="button" className="btn btn-primary btn-sm" disabled={moveState.busy} onClick={update}>{moveState.busy ? 'Updating…' : 'Update code'}</button>
                 : onAskMove && <button type="button" className="btn btn-primary btn-sm" onClick={askAI}>Ask AI to do it</button>}
@@ -141,14 +141,14 @@ export default function Preview({ files, activeFile, onFix, onInspect, onPlanMov
           </div>
         )}
       </div>
-      <div className="flex h-36 shrink-0 flex-col border-t border-line">
-        <div className="flex items-center justify-between px-2 py-0.5 text-xs">
+      <div className="d-flex h-36 flex-shrink-0 flex-column border-top border-line">
+        <div className="d-flex align-items-center justify-content-between px-2 py-0-5 fs-xs">
           <span className="muted">Console {logs.length > 0 && `(${logs.length})`}</span>
-          <button type="button" className="muted hover:text-text" onClick={() => setLogs([])}>Clear</button>
+          <button type="button" className="muted hover-text-text" onClick={() => setLogs([])}>Clear</button>
         </div>
-        <ul className="min-h-0 flex-1 overflow-auto font-mono text-xs" aria-label="Console output">
+        <ul className="min-h-0 flex-1 overflow-auto font-mono fs-xs" aria-label="Console output">
           {logs.map((log, i) => (
-            <li key={i} className={`flex gap-2 border-t border-line px-2 py-1 ${log.level === 'error' ? 'text-bad' : log.level === 'warn' ? 'text-warn' : ''}`}>
+            <li key={i} className={`d-flex gap-2 border-top border-line px-2 py-1 ${log.level === 'error' ? 'text-bad' : log.level === 'warn' ? 'text-warn' : ''}`}>
               <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{log.text}</span>
               {onFix && log.level === 'error' && <button type="button" className="btn btn-sm font-sans" onClick={() => onFix(log.text)}>Investigate</button>}
             </li>

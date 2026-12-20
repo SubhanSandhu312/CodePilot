@@ -23,19 +23,19 @@ export default function Proposal({ changes, files, busy, onAccept, onReject, onU
   const pending = changes.filter((c) => c.state === 'pending');
 
   return (
-    <div className="card divide-y divide-line">
+    <div className="card divide-y ">
       {changes.map((change) => {
         const { added, removed } = count(change.before, change.after);
         const stale = change.state === 'pending' && content(change.name) !== change.before;
         return (
-          <div key={change.name} className="space-y-1.5 p-2">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="min-w-0 truncate font-mono font-medium">{change.name}</span>
+          <div key={change.name} className="space-y-1-5 p-2">
+            <div className="d-flex align-items-center gap-2 fs-xs">
+              <span className="min-w-0 text-truncate font-mono fw-medium">{change.name}</span>
               <span className="muted">{change.before === null ? 'new' : change.after === null ? 'delete' : 'edit'}</span>
-              <span className="ml-auto shrink-0 tabular-nums"><span className="text-ok">+{added}</span> <span className="text-bad">−{removed}</span></span>
+              <span className="ms-auto flex-shrink-0 tabular-nums"><span className="text-ok">+{added}</span> <span className="text-bad">−{removed}</span></span>
             </div>
-            {stale && <p className="text-xs text-bad">This file changed after the AI read it. Accepting overwrites those edits.</p>}
-            <div className="flex flex-wrap items-center gap-1">
+            {stale && <p className="fs-xs text-bad">This file changed after the AI read it. Accepting overwrites those edits.</p>}
+            <div className="d-flex flex-wrap align-items-center gap-1">
               <button type="button" className="btn btn-sm" onClick={() => setViewing(change)}>View diff</button>
               {change.state === 'pending' ? (
                 <>
@@ -44,7 +44,7 @@ export default function Proposal({ changes, files, busy, onAccept, onReject, onU
                 </>
               ) : (
                 <>
-                  <span className={`text-xs ${change.state === 'accepted' ? 'text-ok' : 'muted'}`} role="status">{change.state === 'accepted' ? 'Applied' : 'Rejected'}</span>
+                  <span className={`fs-xs ${change.state === 'accepted' ? 'text-ok' : 'muted'}`} role="status">{change.state === 'accepted' ? 'Applied' : 'Rejected'}</span>
                   {change.state === 'accepted' && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => onUndo(change)}>Undo</button>}
                 </>
               )}
@@ -53,14 +53,14 @@ export default function Proposal({ changes, files, busy, onAccept, onReject, onU
         );
       })}
       {pending.length > 1 && (
-        <div className="flex gap-1 p-2">
+        <div className="d-flex gap-1 p-2">
           <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => onAccept(pending)}>Accept all</button>
           <button type="button" className="btn btn-sm" disabled={busy} onClick={() => onReject(pending)}>Reject all</button>
         </div>
       )}
       {viewing && (
         <Modal wide title={`Changes to ${viewing.name}`} onClose={() => setViewing(null)}>
-          <p className="muted mb-2 text-sm">Left: before. Right: suggested.</p>
+          <p className="muted mb-2 fs-sm">Left: before. Right: suggested.</p>
           <Diff file={viewing.name} before={viewing.before ?? ''} after={viewing.after ?? ''} />
         </Modal>
       )}

@@ -49,16 +49,16 @@ export default function VersionsPanel({ projectId, files, flush, onRestored }) {
   });
 
   return (
-    <div className="h-full overflow-auto p-3 text-sm">
+    <div className="h-100 overflow-auto p-3 fs-sm">
       <button type="button" className="btn btn-primary btn-sm mb-3" onClick={save}>Save version</button>
       <Status load={list} />
       {list.data?.versions.length === 0 && <p className="muted">No versions yet. Save one before a big change.</p>}
       <ul className="space-y-2">
         {list.data?.versions.map((v) => (
           <li key={v.id} className="card p-2">
-            <p className="font-medium">{v.label}</p>
-            <p className="muted text-xs">{v.author} · {new Date(v.createdAt).toLocaleString()} ({when(v.createdAt)})</p>
-            <div className="mt-1.5 flex gap-1">
+            <p className="fw-medium">{v.label}</p>
+            <p className="muted fs-xs">{v.author} · {new Date(v.createdAt).toLocaleString()} ({when(v.createdAt)})</p>
+            <div className="mt-1-5 d-flex gap-1">
               <button type="button" className="btn btn-sm" onClick={() => open(v)}>Compare</button>
               <button type="button" className="btn btn-sm" onClick={() => restore(v)}>Restore</button>
               <button type="button" className="btn btn-sm btn-danger" onClick={() => setAsk({ title: 'Delete version', message: `Delete "${v.label}"?`, action: 'Delete', danger: true, run: async () => { await api(`${base}/${v.id}`, { method: 'DELETE' }); await list.reload(); } })}>Delete</button>
@@ -70,8 +70,8 @@ export default function VersionsPanel({ projectId, files, flush, onRestored }) {
         <Modal wide title={`Compare with "${compare.label}"`} onClose={() => setCompare(null)}>
           {compare.changed.length === 0 ? <p>This version is the same as the current files.</p> : (
             <>
-              <p className="muted mb-2 text-xs">Left: the saved version. Right: now.</p>
-              <div className="mb-2 flex flex-wrap gap-1">
+              <p className="muted mb-2 fs-xs">Left: the saved version. Right: now.</p>
+              <div className="mb-2 d-flex flex-wrap gap-1">
                 {compare.changed.map((n) => (
                   <button key={n} type="button" className={`btn btn-sm font-mono ${n === compare.name ? 'btn-on' : ''}`} onClick={() => setCompare({ ...compare, name: n })}>{n}</button>
                 ))}

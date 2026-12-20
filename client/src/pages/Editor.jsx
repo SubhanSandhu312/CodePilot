@@ -273,12 +273,12 @@ function Workbench({ project, patchProject, reload, sharing, setSharing }) {
 
   const ready = !live || session;
   const code = (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex overflow-x-auto border-b border-line bg-sunken" role="tablist" aria-label="Open files">
+    <div className="d-flex h-100 min-h-0 flex-column">
+      <div className="d-flex overflow-x-auto border-bottom border-line bg-sunken" role="tablist" aria-label="Open files">
         {tabs.map((name) => (
-          <div key={name} className={`flex shrink-0 items-center border-r border-line ${name === active ? 'bg-surface' : ''}`}>
-            <button type="button" role="tab" aria-selected={name === active} className="py-1.5 pl-3 pr-1 font-mono text-xs" onClick={() => setActive(name)}>{name}</button>
-            <button type="button" className="muted mr-1 rounded p-0.5 hover:bg-sunken" aria-label={`Close ${name}`} onClick={() => closeTab(name)}><X size={12} /></button>
+          <div key={name} className={`d-flex flex-shrink-0 align-items-center border-end border-line ${name === active ? 'bg-surface' : ''}`}>
+            <button type="button" role="tab" aria-selected={name === active} className="py-1-5 ps-3 pe-1 font-mono fs-xs" onClick={() => setActive(name)}>{name}</button>
+            <button type="button" className="muted me-1 rounded-1 p-0-5 hover-bg-sunken" aria-label={`Close ${name}`} onClick={() => closeTab(name)}><X size={12} /></button>
           </div>
         ))}
       </div>
@@ -296,7 +296,7 @@ function Workbench({ project, patchProject, reload, sharing, setSharing }) {
               setTimeout(reveal, 50);
             }}
           />
-        ) : <p className="muted p-6 text-center text-sm">{ready ? 'This project has no files. Create one in the file list.' : STATUS[status]}</p>}
+        ) : <p className="muted p-6 text-center fs-sm">{ready ? 'This project has no files. Create one in the file list.' : STATUS[status]}</p>}
       </div>
     </div>
   );
@@ -313,9 +313,9 @@ function Workbench({ project, patchProject, reload, sharing, setSharing }) {
   const preview = <Preview files={files} activeFile={active} onFix={(error) => setProblem(investigate(error, filesRef.current))} onInspect={inspected} onPlanMove={(move, page) => planMove(filesRef.current, move, page)} onApplyMove={applyMove} onAskMove={askAboutMove} />;
   const tree = <FileTree files={files} active={active} onOpen={open} onCreate={createFile} onRename={renameFile} onDelete={deleteFile} />;
   const sidePanel = side && (
-    <div className="flex h-full min-h-0 flex-col bg-surface">
+    <div className="d-flex h-100 min-h-0 flex-column bg-surface">
       {/* Kept while other panels show, so pending suggestions are not lost. */}
-      {(side === 'ai' || aiUsed) && <div className={side === 'ai' ? 'h-full min-h-0' : 'hidden'}><AIPanel projectId={project.id} editor={bridge} onApply={applyChanges} request={aiRequest} onHandled={() => setAiRequest(null)} /></div>}
+      {(side === 'ai' || aiUsed) && <div className={side === 'ai' ? 'h-100 min-h-0' : 'd-none'}><AIPanel projectId={project.id} editor={bridge} onApply={applyChanges} request={aiRequest} onHandled={() => setAiRequest(null)} /></div>}
       {side === 'inspect' && <InspectPanel element={element} files={files} onOpen={openAt} onAskAI={askAI} />}
       {side === 'versions' && <VersionsPanel projectId={project.id} files={files} flush={flush} onRestored={restored} />}
       {side === 'health' && <HealthPanel projectId={project.id} projectName={project.name} flush={flush} onOpen={openAt} onAskAI={askAI} />}
@@ -331,13 +331,13 @@ function Workbench({ project, patchProject, reload, sharing, setSharing }) {
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-surface">
-      <header className="flex flex-wrap items-center gap-1.5 border-b border-line px-2 py-1.5">
+    <div className="d-flex h-dvh flex-column overflow-hidden bg-surface">
+      <header className="d-flex flex-wrap align-items-center gap-1-5 border-bottom border-line px-2 py-1-5">
         <Link to="/workspace" className="btn btn-icon" aria-label="Back to projects"><ArrowLeft size={17} /></Link>
-        <h1 className="max-w-48 truncate !text-sm">{project.name}</h1>
-        <span className={`text-xs ${status === 'error' || status === 'offline' ? 'text-bad' : 'muted'}`} role="status">{STATUS[status]}</span>
+        <h1 className="max-w-48 text-truncate fs-sm">{project.name}</h1>
+        <span className={`fs-xs ${status === 'error' || status === 'offline' ? 'text-bad' : 'muted'}`} role="status">{STATUS[status]}</span>
         {session && <RemoteCursors awareness={session.awareness} />}
-        <div className="ml-auto flex flex-wrap items-center gap-1">
+        <div className="ms-auto d-flex flex-wrap align-items-center gap-1">
           {!narrow && toolbarToggle('Files', show.files, () => setShow((s) => ({ ...s, files: !s.files })))}
           {!narrow && toolbarToggle('Preview', show.preview, () => setShow((s) => ({ ...s, preview: !s.preview })))}
           {!narrow && LAYOUTS.map(([id, label, Icon]) => (
@@ -360,16 +360,16 @@ function Workbench({ project, patchProject, reload, sharing, setSharing }) {
 
       {narrow ? (
         <>
-          <div className="flex gap-1 border-b border-line p-1" role="tablist" aria-label="Panels">
+          <div className="d-flex gap-1 border-bottom border-line p-1" role="tablist" aria-label="Panels">
             {[['files', 'Files'], ['code', 'Code'], ['preview', 'Preview'], ...(side ? [['side', { ai: 'AI', versions: 'Versions', health: 'Review', inspect: 'Element' }[side]]] : [])].map(([id, label]) => (
               <button key={id} type="button" role="tab" aria-selected={view === id} className={`btn btn-sm flex-1 ${view === id ? 'btn-on' : ''}`} onClick={() => setView(id)}>{label}</button>
             ))}
           </div>
           <div className="min-h-0 flex-1">
-            <div className={view === 'code' ? 'h-full' : 'hidden'}>{code}</div>
+            <div className={view === 'code' ? 'h-100' : 'd-none'}>{code}</div>
             {view === 'files' && tree}
             {view === 'preview' && preview}
-            {side && <div className={view === 'side' ? 'h-full' : 'hidden'}>{sidePanel}</div>}
+            {side && <div className={view === 'side' ? 'h-100' : 'd-none'}>{sidePanel}</div>}
           </div>
         </>
       ) : (

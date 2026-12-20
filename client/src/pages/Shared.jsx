@@ -42,32 +42,32 @@ export default function Shared() {
   }));
 
   return (
-    <div className="page !max-w-6xl">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="page max-w-6xl">
+      <div className="d-flex flex-wrap align-items-start justify-content-between gap-3">
         <div>
           <h1>{project.name}</h1>
-          <p className="muted text-sm">By {project.author}. {project.description}</p>
+          <p className="muted fs-sm">By {project.author}. {project.description}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="d-flex flex-wrap gap-2">
           {canJoin && <button type="button" className="btn btn-primary" onClick={join}>Edit together</button>}
           <button type="button" className={`btn ${canJoin ? '' : 'btn-primary'}`} onClick={copy}>Make my own copy</button>
           {id && <button type="button" className="btn btn-danger" onClick={report}>Report</button>}
           {id && <Link to="/gallery" className="btn">Back</Link>}
         </div>
       </div>
-      <div className="card mt-4 grid overflow-hidden lg:grid-cols-2">
-        <div className="flex h-[32rem] min-w-0 flex-col border-line max-lg:border-b lg:border-r">
-          <div className="flex overflow-x-auto border-b border-line" role="tablist" aria-label="Files">
-            {project.files.map((f) => <button key={f.name} type="button" role="tab" aria-selected={f.name === file?.name} className={`px-3 py-1.5 font-mono text-xs ${f.name === file?.name ? 'bg-accent-soft' : ''}`} onClick={() => setActive(f.name)}>{f.name}</button>)}
+      <div className="card mt-4 d-grid overflow-hidden lg-grid-cols-2">
+        <div className="d-flex h--32rem min-w-0 flex-column border-line max-lg-border-b lg-border-r">
+          <div className="d-flex overflow-x-auto border-bottom border-line" role="tablist" aria-label="Files">
+            {project.files.map((f) => <button key={f.name} type="button" role="tab" aria-selected={f.name === file?.name} className={`px-3 py-1-5 font-mono fs-xs ${f.name === file?.name ? 'bg-accent-soft' : ''}`} onClick={() => setActive(f.name)}>{f.name}</button>)}
           </div>
           <div className="min-h-0 flex-1">{file && <Code file={file.name} path={`shared/${project.id}/${file.name}`} value={file.content} options={{ readOnly: true, minimap: { enabled: false } }} />}</div>
         </div>
-        <div className="h-[32rem]">
+        <div className="h--32rem">
           {/* Someone else's scripts run only when the visitor asks. */}
           {run ? <Preview files={project.files} /> : (
-            <div className="grid h-full place-items-center p-6 text-center">
+            <div className="d-grid h-100 place-items-center p-6 text-center">
               <div>
-                <p className="muted mb-3 text-sm">This runs code written by another user inside a sandbox.</p>
+                <p className="muted mb-3 fs-sm">This runs code written by another user inside a sandbox.</p>
                 <button type="button" className="btn btn-primary" onClick={() => setRun(true)}>Run preview</button>
               </div>
             </div>

@@ -11,9 +11,9 @@ const NEW_CHALLENGE = {
 
 const Table = ({ head, children }) => (
   <div className="card mt-2 overflow-x-auto">
-    <table className="w-full text-left text-sm">
-      <thead><tr className="border-b border-line">{head.map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
-      <tbody className="divide-y divide-line">{children}</tbody>
+    <table className="w-100 text-start fs-sm">
+      <thead><tr className="border-bottom border-line">{head.map((h) => <th key={h} className="px-3 py-2 fw-medium">{h}</th>)}</tr></thead>
+      <tbody className="divide-y ">{children}</tbody>
     </table>
   </div>
 );
@@ -25,9 +25,9 @@ function Overview() {
   if (!d) return <Status load={load} />;
   return (
     <>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <dl className="d-grid grid-cols-2 gap-3 sm-grid-cols-5">
         {[['Users', d.totals.users], ['Projects', d.totals.projects], ['Public', d.totals.public], ['Submissions', d.totals.submissions], ['AI requests', d.totals.aiRequests]].map(([k, v]) => (
-          <div key={k} className="card p-3"><dt className="muted text-xs">{k}</dt><dd className="text-2xl font-semibold">{v}</dd></div>
+          <div key={k} className="card p-3"><dt className="muted fs-xs">{k}</dt><dd className="fs-2xl fw-semibold">{v}</dd></div>
         ))}
       </dl>
       <h2 className="mt-6">AI usage</h2>
@@ -50,7 +50,7 @@ function Users({ confirm }) {
           <Cell>{u.name} {u.blocked && <span className="tag text-bad">Blocked</span>}</Cell>
           <Cell>{u.email}</Cell><Cell>{u.role}</Cell><Cell>{new Date(u.createdAt).toLocaleDateString()}</Cell>
           <Cell>
-            <span className="flex gap-1">
+            <span className="d-flex gap-1">
               <button type="button" className="btn btn-sm" onClick={() => patch(u.id, { blocked: !u.blocked })}>{u.blocked ? 'Unblock' : 'Block'}</button>
               <button type="button" className="btn btn-sm btn-danger" onClick={() => confirm(`Delete ${u.name} and all of their projects?`, () => api(`/admin/users/${u.id}`, { method: 'DELETE' }).then(load.reload))}>Delete</button>
             </span>
@@ -74,9 +74,9 @@ function Content({ confirm }) {
       {reports.data?.reports.length === 0 && <p className="muted">No open reports.</p>}
       <ul className="mt-2 space-y-2">
         {reports.data?.reports.map((r) => (
-          <li key={r.id} className="card flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-            <span><Link to={`/gallery/${r.projectId}`} className="font-medium underline">{r.project}</Link>: {r.reason} <span className="muted">({r.reporter})</span></span>
-            <span className="flex gap-1">
+          <li key={r.id} className="card d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 fs-sm">
+            <span><Link to={`/gallery/${r.projectId}`} className="fw-medium text-decoration-underline">{r.project}</Link>: {r.reason} <span className="muted">({r.reporter})</span></span>
+            <span className="d-flex gap-1">
               <button type="button" className="btn btn-sm" onClick={() => api(`/admin/reports/${r.id}`, { method: 'PATCH' }).then(reports.reload).catch(fail)}>Dismiss</button>
               <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(r.projectId, r.project)}>Delete project</button>
             </span>
@@ -88,7 +88,7 @@ function Content({ confirm }) {
       {projects.data && (
         <Table head={['Name', 'Author', 'Edited', '']}>
           {projects.data.projects.map((p) => (
-            <tr key={p.id}><Cell><Link to={`/gallery/${p.id}`} className="underline">{p.name}</Link></Cell><Cell>{p.author}</Cell><Cell>{when(p.updatedAt)}</Cell><Cell><button type="button" className="btn btn-sm btn-danger" onClick={() => remove(p.id, p.name)}>Delete</button></Cell></tr>
+            <tr key={p.id}><Cell><Link to={`/gallery/${p.id}`} className="text-decoration-underline">{p.name}</Link></Cell><Cell>{p.author}</Cell><Cell>{when(p.updatedAt)}</Cell><Cell><button type="button" className="btn btn-sm btn-danger" onClick={() => remove(p.id, p.name)}>Delete</button></Cell></tr>
           ))}
         </Table>
       )}
@@ -109,7 +109,7 @@ function ChallengeAdmin({ confirm }) {
             <tr key={c.slug}>
               <Cell>{c.title}</Cell><Cell>{c.difficulty}</Cell><Cell>{c.kind}</Cell>
               <Cell>
-                <span className="flex gap-1">
+                <span className="d-flex gap-1">
                   <button type="button" className="btn btn-sm" onClick={() => setEditing(c)}>Edit</button>
                   <button type="button" className="btn btn-sm btn-danger" onClick={() => confirm(`Delete "${c.title}"? Built-in challenges come back when the server restarts.`, () => api(`/admin/challenges/${c.slug}`, { method: 'DELETE' }).then(load.reload))}>Delete</button>
                 </span>
@@ -172,22 +172,22 @@ function AiAgents() {
   if (!d) return <Status load={load} />;
   return (
     <>
-      <p className="muted max-w-2xl text-sm">Each agent uses its own Gemini key and borrows the others if it fails. OpenRouter answers only when all Gemini keys are down. Keys are set in <code>server/.env</code> and shown here masked.</p>
+      <p className="muted max-w-2xl fs-sm">Each agent uses its own Gemini key and borrows the others if it fails. OpenRouter answers only when all Gemini keys are down. Keys are set in <code>server/.env</code> and shown here masked.</p>
       <button type="button" className="btn btn-primary btn-sm mt-3" disabled={busy} onClick={test}>{busy ? 'Testing…' : 'Test all keys'}</button>
-      <ul className="mt-3 grid gap-3 md:grid-cols-2">
+      <ul className="mt-3 d-grid gap-3 md-grid-cols-2">
         {[...d.agents, d.fallback].map((a) => {
           const [name, job] = AGENTS[a.role];
           const result = tests?.[a.label];
           return (
-            <li key={a.label} className="card p-3 text-sm">
-              <div className="flex items-center justify-between gap-2">
+            <li key={a.label} className="card p-3 fs-sm">
+              <div className="d-flex align-items-center justify-content-between gap-2">
                 <h3>{name}</h3>
                 {!a.configured ? <span className="tag text-bad">No key</span> : result ? <span className={`tag ${result.ok ? 'text-ok' : 'text-bad'}`}>{result.ok ? `Works · ${result.ms} ms` : 'Failed'}</span> : a.cooling ? <span className="tag text-warn">Resting</span> : <span className="tag">Ready</span>}
               </div>
-              <p className="muted text-xs">{job}</p>
-              <p className="mt-2 font-mono text-xs">{a.configured ? a.key : 'Not set'} · {a.model}</p>
-              <p className="muted mt-1 text-xs">{a.ok} answered · {a.failed} failed{a.lastAt ? ` · last used ${when(a.lastAt)}` : ''}</p>
-              {(result?.error || a.lastError) && <p className="mt-1 break-words text-xs text-bad">{result?.error || a.lastError}</p>}
+              <p className="muted fs-xs">{job}</p>
+              <p className="mt-2 font-mono fs-xs">{a.configured ? a.key : 'Not set'} · {a.model}</p>
+              <p className="muted mt-1 fs-xs">{a.ok} answered · {a.failed} failed{a.lastAt ? ` · last used ${when(a.lastAt)}` : ''}</p>
+              {(result?.error || a.lastError) && <p className="mt-1 break-words fs-xs text-bad">{result?.error || a.lastError}</p>}
             </li>
           );
         })}
@@ -205,11 +205,11 @@ function Portal({ onLock }) {
   const confirm = (message, run) => setAsk({ title: 'Please confirm', message, action: 'Delete', danger: true, run });
   return (
     <div className="page">
-      <div className="flex items-center justify-between gap-2">
+      <div className="d-flex align-items-center justify-content-between gap-2">
         <h1>Administration</h1>
         <button type="button" className="btn btn-sm" onClick={onLock}>Lock portal</button>
       </div>
-      <div className="my-4 flex flex-wrap gap-1">
+      <div className="my-4 d-flex flex-wrap gap-1">
         {Object.entries(TABS).map(([id, [label]]) => <button key={id} type="button" className={`btn btn-sm ${tab === id ? 'btn-on' : ''}`} aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
       </div>
       <View confirm={confirm} />
@@ -229,7 +229,7 @@ export default function Admin() {
   return (
     <div className="page max-w-sm">
       <h1>Admin portal</h1>
-      <p className="muted mb-4 mt-1 text-sm">Enter the admin password to continue.</p>
+      <p className="muted mb-4 mt-1 fs-sm">Enter the admin password to continue.</p>
       <Form submit="Unlock" onSubmit={async ({ password }) => { await api('/admin/login', { method: 'POST', body: { password } }); setOpen(true); }}>
         <Field label="Password"><input name="password" type="password" className="input" autoComplete="off" autoFocus required /></Field>
       </Form>

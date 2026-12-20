@@ -22,7 +22,7 @@ function GoogleButton({ clientId }) {
     document.head.append(script);
     return undefined;
   }, [clientId]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div ref={ref} className="mt-4 flex justify-center" />;
+  return <div ref={ref} className="mt-4 d-flex justify-content-center" />;
 }
 
 const TITLES = { login: 'Log in', register: 'Create your account', forgot: 'Reset your password', reset: 'Choose a new password' };
@@ -64,15 +64,15 @@ export default function Auth({ mode }) {
             </Field>
           )}
           {mode === 'login' && (
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center gap-1.5"><input name="remember" type="checkbox" defaultChecked /> Remember me</label>
+            <div className="d-flex align-items-center justify-content-between fs-sm">
+              <label className="d-flex align-items-center gap-1-5"><input name="remember" type="checkbox" defaultChecked /> Remember me</label>
               <Link to="/forgot" className="text-accent">Forgot password?</Link>
             </div>
           )}
         </Form>
       )}
       {server.googleClientId && (mode === 'login' || mode === 'register') && <GoogleButton clientId={server.googleClientId} />}
-      <p className="muted mt-5 text-sm">
+      <p className="muted mt-5 fs-sm">
         {mode === 'login' && <>New here? <Link to="/register" className="text-accent">Create an account</Link></>}
         {mode === 'register' && <>Already registered? <Link to="/login" className="text-accent">Log in</Link></>}
         {(mode === 'forgot' || mode === 'reset') && <Link to="/login" className="text-accent">Back to log in</Link>}

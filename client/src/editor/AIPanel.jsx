@@ -113,9 +113,9 @@ export default function AIPanel({ projectId, editor, onApply, request, onHandled
   const clear = () => api(`/ai/history/${projectId}`, { method: 'DELETE' }).then(() => setMessages([])).catch(fail);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {!server.aiReady && <p className="border-b border-line bg-accent-soft px-3 py-2 text-xs">AI is off. Add <code>AI_API_KEY</code> to <code>server/.env</code> and restart the server.</p>}
-      <div className="flex flex-wrap gap-1 border-b border-line p-2">
+    <div className="d-flex h-100 min-h-0 flex-column">
+      {!server.aiReady && <p className="border-bottom border-line bg-accent-soft px-3 py-2 fs-xs">AI is off. Add <code>AI_API_KEY</code> to <code>server/.env</code> and restart the server.</p>}
+      <div className="d-flex flex-wrap gap-1 border-bottom border-line p-2">
         <button type="button" className="btn btn-sm" disabled={busy} onClick={() => ask('explain')}>Explain</button>
         {QUICK.map(([label, instruction]) => (
           <button key={label} type="button" className="btn btn-sm" disabled={busy || !editor.current()} onClick={() => ask('edit', instruction(editor.current().name), label)}>{label}</button>
@@ -123,11 +123,11 @@ export default function AIPanel({ projectId, editor, onApply, request, onHandled
         <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setWebsite(true)}>Build website</button>
         <button type="button" className="btn btn-sm" disabled={busy} onClick={() => ask('docs', 'Write the README')}>Write README</button>
       </div>
-      <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 text-sm">
+      <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3 fs-sm">
         {messages.length === 0 && <p className="muted">Tell me what to build or change. You see every change and accept or reject it before it touches your files.</p>}
         {messages.map((m, i) => (
           m.role === 'user'
-            ? <p key={i} className="ml-6 whitespace-pre-wrap rounded-md bg-accent-soft px-3 py-2">{m.content}</p>
+            ? <p key={i} className="ms-6 whitespace-pre-wrap rounded-2 bg-accent-soft px-3 py-2">{m.content}</p>
             : m.failed
               ? <p key={i} className="error" role="alert">{m.content}</p>
               : (
@@ -155,7 +155,7 @@ export default function AIPanel({ projectId, editor, onApply, request, onHandled
         {busy && <p className="muted" role="status">{busy === 'edit' ? 'The agents are planning, coding and reviewing. This can take up to a minute…' : 'Thinking…'}</p>}
         <div ref={end} />
       </div>
-      <form onSubmit={send} className="space-y-2 border-t border-line p-2">
+      <form onSubmit={send} className="space-y-2 border-top border-line p-2">
         <textarea
           className="input"
           rows={2}
@@ -166,13 +166,13 @@ export default function AIPanel({ projectId, editor, onApply, request, onHandled
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) send(e); }}
         />
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex gap-1" role="group" aria-label="What Send does">
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 fs-xs">
+          <div className="d-flex gap-1" role="group" aria-label="What Send does">
             {[['edit', 'Edit files'], ['chat', 'Just ask']].map(([id, label]) => (
               <button key={id} type="button" className={`btn btn-sm ${mode === id ? 'btn-on' : ''}`} aria-pressed={mode === id} onClick={() => setMode(id)}>{label}</button>
             ))}
           </div>
-          <div className="flex gap-1">
+          <div className="d-flex gap-1">
             <button type="button" className="btn btn-sm" onClick={clear} disabled={!messages.length}>Clear chat</button>
             <button className="btn btn-primary btn-sm" disabled={busy || !text.trim()}>Send</button>
           </div>
@@ -189,7 +189,7 @@ export default function AIPanel({ projectId, editor, onApply, request, onHandled
               setWebsite(false);
             }}
           >
-            <p className="muted text-sm">You review the generated files before they are added.</p>
+            <p className="muted fs-sm">You review the generated files before they are added.</p>
             <textarea name="question" className="input" rows={4} required maxLength={4000} aria-label="Describe the website" placeholder="A university student portal with a login page and a dashboard" />
           </Form>
         </Modal>

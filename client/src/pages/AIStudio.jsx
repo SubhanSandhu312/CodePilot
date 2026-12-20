@@ -40,11 +40,11 @@ export default function AIStudio() {
   return (
     <div className="page">
       <h1>AI Studio</h1>
-      {!server.aiReady && <p className="card mt-3 bg-accent-soft p-3 text-sm">AI is off. Add <code>AI_API_KEY</code> to <code>server/.env</code> and restart the server.</p>}
-      <div className="mt-5 grid gap-6 lg:grid-cols-[14rem_1fr]">
-        <div className="flex flex-wrap gap-1 lg:flex-col">
+      {!server.aiReady && <p className="card mt-3 bg-accent-soft p-3 fs-sm">AI is off. Add <code>AI_API_KEY</code> to <code>server/.env</code> and restart the server.</p>}
+      <div className="mt-5 d-grid gap-6 lg-grid-cols--14rem_1fr">
+        <div className="d-flex flex-wrap gap-1 flex-lg-column">
           {Object.entries(TOOLS).map(([id, t]) => (
-            <button key={id} type="button" className={`btn lg:!justify-start ${tool === id ? 'btn-on' : ''}`} aria-pressed={tool === id} onClick={() => { setTool(id); setTurns([]); }}>{t.name}</button>
+            <button key={id} type="button" className={`btn justify-content-lg-start ${tool === id ? 'btn-on' : ''}`} aria-pressed={tool === id} onClick={() => { setTool(id); setTurns([]); }}>{t.name}</button>
           ))}
         </div>
         <div>
@@ -55,7 +55,7 @@ export default function AIStudio() {
           </Form>
           <div className="mt-6 space-y-4" aria-live="polite">
             {turns.map((turn, i) => (turn.role === 'user'
-              ? <p key={i} className="muted truncate border-t border-line pt-3 text-sm">You: {turn.content}</p>
+              ? <p key={i} className="muted text-truncate border-top border-line pt-3 fs-sm">You: {turn.content}</p>
               : <Markdown key={i} text={turn.content} actions={(code) => <button type="button" className="btn btn-sm" onClick={() => navigator.clipboard.writeText(code).then(() => notify('Copied'))}>Copy</button>} />))}
           </div>
         </div>

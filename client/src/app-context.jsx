@@ -55,9 +55,9 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider value={value}>
       {children}
-      <div aria-live="polite" className="fixed bottom-4 left-1/2 z-[70] -translate-x-1/2">
+      <div aria-live="polite" className="position-fixed bottom-4 left-1-2 z--70 translate-x-1-2">
         {notice && (
-          <div className={`card flex items-center gap-3 px-4 py-2 text-sm shadow-lg ${notice.bad ? 'text-bad' : ''}`}>
+          <div className={`card d-flex align-items-center gap-3 px-4 py-2 fs-sm shadow-lg ${notice.bad ? 'text-bad' : ''}`}>
             {notice.text}
             <button type="button" className="muted" onClick={() => setNotice(null)}>Dismiss</button>
           </div>
