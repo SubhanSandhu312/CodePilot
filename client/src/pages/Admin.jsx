@@ -69,9 +69,9 @@ function Content({ confirm }) {
   const remove = (id, name) => confirm(`Delete the public project "${name}"?`, () => api(`/admin/projects/${id}`, { method: 'DELETE' }).then(reload));
   return (
     <>
-      <h2>Reports</h2>
-      <Status load={reports} />
-      {reports.data?.reports.length === 0 && <p className="muted">No open reports.</p>}
+      {/* <h2>Reports</h2>
+      <Status load={reports} /> */}
+      {/* {reports.data?.reports.length === 0 && <p className="muted">No open reports.</p>} */}
       <ul className="mt-2 space-y-2">
         {reports.data?.reports.map((r) => (
           <li key={r.id} className="card d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 fs-sm">
@@ -175,7 +175,14 @@ function AiAgents() {
       <p className="muted max-w-2xl fs-sm">Each agent uses its own Gemini key and borrows the others if it fails. OpenRouter answers only when all Gemini keys are down. Keys are set in <code>server/.env</code> and shown here masked.</p>
       <button type="button" className="btn btn-primary btn-sm mt-3" disabled={busy} onClick={test}>{busy ? 'Testing…' : 'Test all keys'}</button>
       <ul className="mt-3 d-grid gap-3 md-grid-cols-2">
-        {[...d.agents, d.fallback].map((a) => {
+        {/* {[...d.agents, d.fallback].map((a) => { */}
+            {[...d.agents]
+      .sort((a, b) => {
+        const order = ['planner', 'coder', 'reviewer', 'tutor'];
+        return order.indexOf(a.role) - order.indexOf(b.role);
+      })
+      .concat(d.fallback)
+      .map((a) => {
           const [name, job] = AGENTS[a.role];
           const result = tests?.[a.label];
           return (

@@ -21,6 +21,12 @@ export default function AIStudio() {
   const [tool, setTool] = useState('website');
   const [turns, setTurns] = useState([]);
   const current = TOOLS[tool];
+  // DISPLAY SETTINGS
+const MESSAGE_ORDER = 'user-first';
+// Options: 'user-first' | 'assistant-first'
+
+const CONVERSATION_ORDER = 'oldest-first';
+// Options: 'oldest-first' | 'newest-first'
 
   const submit = async ({ question = '', code = '' }, form) => {
     if (tool === 'website') {
@@ -52,11 +58,71 @@ export default function AIStudio() {
           <Form key={tool} onSubmit={submit} submit={tool === 'website' ? 'Create project' : 'Ask CodePilot'}>
             {current.question && <Field label={current.question}><textarea name="question" className="input" rows={3} maxLength={4000} required={!current.optional} /></Field>}
             {current.code && <Field label="Code"><textarea name="code" className="input font-mono" rows={12} maxLength={60000} required spellCheck={false} /></Field>}
-          </Form>
-          <div className="mt-6 space-y-4" aria-live="polite">
+          </Form>  
+          {/* ui.jsx */}
+          {/* <div className="mt-6 space-y-4" aria-live="polite">
             {turns.map((turn, i) => (turn.role === 'user'
               ? <p key={i} className="muted text-truncate border-top border-line pt-3 fs-sm">You: {turn.content}</p>
               : <Markdown key={i} text={turn.content} actions={(code) => <button type="button" className="btn btn-sm" onClick={() => navigator.clipboard.writeText(code).then(() => notify('Copied'))}>Copy</button>} />))}
+          </div> */}
+          <div className="mt-6 space-y-4" aria-live="polite">
+            {(() => {
+              // Group each user question with its AI response
+              const pairs = [];
+
+              for (let i = 0; i < turns.length; i++) {
+                if (turns[i].role === 'user') {
+                  pairs.push({
+                    user: turns[i],
+                    assistant: turns[i + 1]?.role === 'assistant' ? turns[i + 1] : null
+                  });
+
+                  if (turns[i + 1]?.role === 'assistant') i++;
+                } else {
+                  pairs.push({ user: null, assistant: turns[i] });
+                }
+              }
+
+              // Reverse conversation order if requested
+              if (CONVERSATION_ORDER === 'newest-first') {
+                pairs.reverse();
+              }
+
+              return pairs.map((pair, i) => (
+                <div key={i} className="space-y-4">
+
+                  {MESSAGE_ORDER === 'user-first' && pair.user && (
+                    <p className="muted text-truncate border-top border-line pt-3 fs-sm">
+                      You: {pair.user.content}
+                    </p>
+                  )}
+
+                  {pair.assistant && (
+                    <Markdown
+                      text={pair.assistant.content}
+                      actions={(code) => (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() =>
+                            navigator.clipboard.writeText(code).then(() => notify('Copied'))
+                          }
+                        >
+                          Copy
+                        </button>
+                      )}
+                    />
+                  )}
+
+                  {MESSAGE_ORDER === 'assistant-first' && pair.user && (
+                    <p className="muted text-truncate border-top border-line pt-3 fs-sm">
+                      You: {pair.user.content}
+                    </p>
+                  )}
+
+                </div>
+              ));
+            })()}
           </div>
         </div>
       </div>
