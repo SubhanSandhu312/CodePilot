@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import { MonacoBinding } from 'y-monaco';
-import { ArrowLeft, Columns2, Download, Rows2, Share2, WandSparkles, X } from 'lucide-react';
+import { ArrowLeft, Columns2, Download, Moon, Rows2, Share2, Sun, WandSparkles, X } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useApp } from '../app-context.jsx';
-import { ThemeButton } from '../components/Shell.jsx';
 import { Ask, Status, useLoad } from '../components/ui.jsx';
 import Code from '../components/Code.jsx';
 import Preview from '../components/Preview.jsx';
@@ -21,6 +20,14 @@ import InspectPanel from '../editor/InspectPanel.jsx';
 import ErrorDetective from '../editor/ErrorDetective.jsx';
 import { investigate } from '../lib/errors.js';
 import { describeMove, planMove } from '../lib/moveCode.js';
+import * as layoutConfig from '../editor/layout.config.js';
+import { TOOLBAR_ICONS } from '../editor/toolbarIcons.js';
+
+// Missing settings fall back to the defaults, so an older config file still works.
+const { PART_MIN = '20', PART_SIZE = {}, TOOLBAR = [], ZONES } = layoutConfig;
+const BAR_EDGE = layoutConfig.BAR_EDGE ?? 'top';
+const TOOLBAR_SIDE = layoutConfig.TOOLBAR_SIDE ?? 'right';
+const TITLE_SIDE = layoutConfig.TITLE_SIDE ?? 'left';
 
 const STATUS = { saved: 'Saved', unsaved: 'Unsaved changes', saving: 'Saving…', error: 'Not saved, retrying', live: 'Live', connecting: 'Connecting…', offline: 'Offline, reconnecting' };
 const LAYOUTS = [['split', 'Code and preview side by side', Columns2], ['stack', 'Preview under code', Rows2]];
@@ -55,7 +62,7 @@ function RemoteCursors({ awareness }) {
 }
 
 function Workbench({ project, patchProject, reload, sharing, setSharing }) {
-  const { user, prefs, setPrefs, fail, notify } = useApp();
+  const { user, prefs, setPrefs, fail, notify, theme, toggleTheme } = useApp();
   const narrow = useNarrow();
   const live = project.shared;
   const { files, status, session, setContent, reset, flush } = useProjectFiles(project.id, project.files, live, {
@@ -65,7 +72,9 @@ function Workbench({ project, patchProject, reload, sharing, setSharing }) {
   const first = project.files.find((f) => f.name === 'index.html')?.name ?? project.files[0]?.name;
   const [tabs, setTabs] = useState(first ? [first] : []);
   const [active, setActive] = useState(first ?? null);
-  const [layout, setLayout] = useState('split');
+  const previewZone = Object.keys(ZONES).find((z) => ZONES[z].items.includes('preview'));
+  // Starts from layout.config.js; the toolbar buttons can switch it while editing.
+  const [layout, setLayout] = useState(ZONES[previewZone]?.direction === 'vertical' ? 'stack' : 'split');
   const [show, setShow] = useState({ files: true, preview: true });
   const [side, setSide] = useState(null);
   const [view, setView] = useState('code');
@@ -322,41 +331,142 @@ function Workbench({ project, patchProject, reload, sharing, setSharing }) {
     </div>
   );
 
-  const toolbarToggle = (label, on, onClick) => (
-    <button type="button" className={`btn btn-sm ${on ? 'btn-on' : ''}`} aria-pressed={on} onClick={onClick}>{label}</button>
+  // TOOLBAR entries are ['id', 'Name', 'Icon'] (name and icon optional). See layout.config.js.
+  const entries = new Map(TOOLBAR.map((entry) => {
+    const [id, text, icon] = Array.isArray(entry) ? entry : [entry];
+    return [id, { text, icon }];
+  }));
+  const label = (id, fallback) => entries.get(id)?.text ?? fallback;
+  // The icon the config asks for, the default when it does not say, or none for 'none'.
+  const iconFor = (id, fallback) => {
+    const icon = entries.get(id)?.icon;
+    if (icon === undefined) return fallback;
+    return icon === 'none' ? null : TOOLBAR_ICONS[icon] ?? fallback;
+  };
+  const iconOf = (id, fallback, size = 14) => {
+    const Icon = iconFor(id, fallback);
+    return Icon ? <Icon size={size} /> : null;
+  };
+  const toolbarToggle = (id, fallback, on, onClick) => (
+    <button type="button" className={`btn btn-sm ${on ? 'btn-on' : ''}`} aria-pressed={on} onClick={onClick}>{iconOf(id, null)} {label(id, fallback)}</button>
   );
+  // A button that shows only an icon (its name is the tooltip), or its name as text when the icon is 'none'.
+  const iconButton = (id, fallbackLabel, fallbackIcon, onClick) => {
+    const Icon = iconFor(id, fallbackIcon);
+    const text = label(id, fallbackLabel);
+    return Icon
+      ? <button type="button" className="btn btn-icon" aria-label={text} title={text} onClick={onClick}><Icon size={16} /></button>
+      : <button type="button" className="btn btn-sm" onClick={onClick}>{text}</button>;
+  };
   const toggleSide = (name) => {
     setSide((s) => (s === name ? null : name));
     setView(side === name ? 'code' : 'side');
   };
 
+  // Every button the top bar can show; layout.config.js picks which, in what order, and what they are called.
+  const toolbarButtons = {
+    files: !narrow && toolbarToggle('files', 'Files', show.files, () => setShow((s) => ({ ...s, files: !s.files }))),
+    preview: !narrow && toolbarToggle('preview', 'Preview', show.preview, () => setShow((s) => ({ ...s, preview: !s.preview }))),
+    layout: !narrow && LAYOUTS.map(([id, text, Icon]) => (
+      <button key={id} type="button" className={`btn btn-icon ${layout === id ? 'btn-on' : ''}`} aria-label={text} title={text} onClick={() => setLayout(id)}><Icon size={15} /></button>
+    )),
+    format: <button type="button" className="btn btn-sm" title="Format file (Ctrl+Shift+S)" onClick={format}>{iconOf('format', WandSparkles)} {label('format', 'Format')}</button>,
+    fontSize: (
+      <select className="input input-sm" aria-label={label('fontSize', 'Editor font size')} title={label('fontSize', 'Editor font size')} value={prefs.fontSize} onChange={(e) => setPrefs({ fontSize: Number(e.target.value) })}>
+        {[12, 13, 14, 16, 18, 20, 24].map((n) => <option key={n} value={n}>{n}px</option>)}
+      </select>
+    ),
+    wrap: toolbarToggle('wrap', 'Wrap', prefs.wordWrap, () => setPrefs({ wordWrap: !prefs.wordWrap })),
+    minimap: toolbarToggle('minimap', 'Minimap', prefs.minimap, () => setPrefs({ minimap: !prefs.minimap })),
+    ai: toolbarToggle('ai', 'AI', side === 'ai', () => toggleSide('ai')),
+    versions: toolbarToggle('versions', 'Versions', side === 'versions', () => toggleSide('versions')),
+    review: toolbarToggle('review', 'Review', side === 'health', () => toggleSide('health')),
+    download: iconButton('download', 'Download as ZIP', Download, () => downloadZip(project.name, filesRef.current).catch(fail)),
+    share: project.isOwner && <button type="button" className="btn btn-primary btn-sm" onClick={() => flush().then(() => setSharing(true))}>{iconOf('share', Share2)} {label('share', 'Share')}</button>,
+    // Same switch as the theme button in the site header, so its icon and name can be set here.
+    theme: iconButton('theme', theme === 'dark' ? 'Use light theme' : 'Use dark theme', theme === 'dark' ? Sun : Moon, toggleTheme),
+  };
+
+  // Desktop layout, built from layout.config.js.
+  const parts = { files: tree, code, preview, side: sidePanel };
+  const shown = (name) => name === 'code' || (name === 'files' && show.files) || (name === 'preview' && show.preview) || (name === 'side' && Boolean(side));
+  const zoneItems = (zone) => {
+    const items = ZONES[zone].items.filter((name) => parts[name] && shown(name));
+    // The code editor must always be on screen, even if the config forgets it.
+    return zone === 'center' && !Object.values(ZONES).some((z) => z.items.includes('code')) ? ['code', ...items] : items;
+  };
+  const zoneDirection = (zone) => (zone === previewZone ? (layout === 'split' ? 'horizontal' : 'vertical') : ZONES[zone].direction);
+  const renderZone = (zone) => {
+    const items = zoneItems(zone);
+    const direction = zoneDirection(zone);
+    if (items.length === 1) return parts[items[0]];
+    return (
+      <Group key={`${zone}-${direction}`} orientation={direction}>
+        {items.map((name, i) => (
+          <Fragment key={name}>
+            {i > 0 && <Separator className={direction === 'horizontal' ? 'separator-x' : 'separator-y'} />}
+            <Panel id={`${zone}-${name}`} minSize={PART_MIN} {...(i > 0 ? { defaultSize: PART_SIZE[name] } : {})}>{parts[name]}</Panel>
+          </Fragment>
+        ))}
+      </Group>
+    );
+  };
+  const zoneSizes = (zone) => {
+    const base = ZONES[zone];
+    const cfg = base.withSide && zoneItems(zone).includes('side') ? { ...base, ...base.withSide } : base;
+    return { ...(cfg.size ? { defaultSize: cfg.size } : {}), minSize: cfg.min, ...(cfg.max ? { maxSize: cfg.max } : {}) };
+  };
+  const columns = ['left', 'center', 'right'].filter((zone) => zoneItems(zone).length);
+  const row = (
+    <Group orientation="horizontal" className="min-h-0 flex-1">
+      {columns.map((zone, i) => (
+        <Fragment key={zone}>
+          {i > 0 && <Separator className="separator-x" />}
+          {/* The key re-applies the starting size when the side panel opens or closes in a zone with a withSide size. */}
+          <Panel key={`${zone}-${ZONES[zone].withSide && zoneItems(zone).includes('side')}`} id={zone} {...zoneSizes(zone)}>{renderZone(zone)}</Panel>
+        </Fragment>
+      ))}
+    </Group>
+  );
+  const workspace = zoneItems('bottom').length ? (
+    <Group orientation="vertical" className="min-h-0 flex-1">
+      <Panel id="top" minSize="30">{row}</Panel>
+      <Separator className="separator-y" />
+      <Panel id="bottom" {...zoneSizes('bottom')}>{renderZone('bottom')}</Panel>
+    </Group>
+  ) : row;
+
+  // The bar holds the back button, the project name and the toolbar. layout.config.js
+  // sets whether it is at the top or bottom and where the name and toolbar sit in it.
+  const titleBlock = (
+    <div className="d-flex flex-wrap align-items-center gap-1-5">
+      <h1 className="max-w-48 text-truncate fs-sm">{project.name}</h1>
+      <span className={`fs-xs ${status === 'error' || status === 'offline' ? 'text-bad' : 'muted'}`} role="status">{STATUS[status]}</span>
+      {session && <RemoteCursors awareness={session.awareness} />}
+    </div>
+  );
+  const toolbarBlock = (
+    <div className="d-flex flex-wrap align-items-center gap-1">
+      {TOOLBAR.map((entry) => { const id = Array.isArray(entry) ? entry[0] : entry; return <Fragment key={id}>{toolbarButtons[id]}</Fragment>; })}
+    </div>
+  );
+  const back = <Link to="/workspace" className="btn btn-icon" aria-label="Back to projects"><ArrowLeft size={17} /></Link>;
+  const slot = (side) => [
+    ...(side === 'left' ? [back] : []),
+    ...(TITLE_SIDE === side ? [titleBlock] : []),
+    ...(TOOLBAR_SIDE === side ? [toolbarBlock] : []),
+  ].map((node, i) => <Fragment key={i}>{node}</Fragment>);
+  const bar = (
+    <header className={`d-flex flex-wrap align-items-center gap-1-5 border-line px-2 py-1-5 ${BAR_EDGE === 'bottom' ? 'border-top' : 'border-bottom'}`}>
+      <div className="d-flex flex-wrap align-items-center gap-1-5">{slot('left')}</div>
+      <div className="d-flex flex-wrap align-items-center gap-1-5 mx-auto">{slot('center')}</div>
+      <div className="d-flex flex-wrap align-items-center gap-1-5 ms-auto">{slot('right')}</div>
+    </header>
+  );
+
   return (
     <div className="d-flex h-dvh flex-column overflow-hidden bg-surface">
-      <header className="d-flex flex-wrap align-items-center gap-1-5 border-bottom border-line px-2 py-1-5">
-        <Link to="/workspace" className="btn btn-icon" aria-label="Back to projects"><ArrowLeft size={17} /></Link>
-        <h1 className="max-w-48 text-truncate fs-sm">{project.name}</h1>
-        <span className={`fs-xs ${status === 'error' || status === 'offline' ? 'text-bad' : 'muted'}`} role="status">{STATUS[status]}</span>
-        {session && <RemoteCursors awareness={session.awareness} />}
-        <div className="ms-auto d-flex flex-wrap align-items-center gap-1">
-          {!narrow && toolbarToggle('Files', show.files, () => setShow((s) => ({ ...s, files: !s.files })))}
-          {!narrow && toolbarToggle('Preview', show.preview, () => setShow((s) => ({ ...s, preview: !s.preview })))}
-          {!narrow && LAYOUTS.map(([id, label, Icon]) => (
-            <button key={id} type="button" className={`btn btn-icon ${layout === id ? 'btn-on' : ''}`} aria-label={label} title={label} onClick={() => setLayout(id)}><Icon size={15} /></button>
-          ))}
-          <button type="button" className="btn btn-sm" title="Format file (Ctrl+Shift+S)" onClick={format}><WandSparkles size={14} /> Format</button>
-          <select className="input input-sm" aria-label="Editor font size" value={prefs.fontSize} onChange={(e) => setPrefs({ fontSize: Number(e.target.value) })}>
-            {[12, 13, 14, 16, 18, 20, 24].map((n) => <option key={n} value={n}>{n}px</option>)}
-          </select>
-          {toolbarToggle('Wrap', prefs.wordWrap, () => setPrefs({ wordWrap: !prefs.wordWrap }))}
-          {toolbarToggle('Minimap', prefs.minimap, () => setPrefs({ minimap: !prefs.minimap }))}
-          {toolbarToggle('AI', side === 'ai', () => toggleSide('ai'))}
-          {toolbarToggle('Versions', side === 'versions', () => toggleSide('versions'))}
-          {toolbarToggle('Review', side === 'health', () => toggleSide('health'))}
-          <button type="button" className="btn btn-icon" aria-label="Download as ZIP" title="Download as ZIP" onClick={() => downloadZip(project.name, filesRef.current).catch(fail)}><Download size={16} /></button>
-          {project.isOwner && <button type="button" className="btn btn-primary btn-sm" onClick={() => flush().then(() => setSharing(true))}><Share2 size={14} /> Share</button>}
-          <ThemeButton />
-        </div>
-      </header>
+      {BAR_EDGE !== 'bottom' && bar}
 
       {narrow ? (
         <>
@@ -372,33 +482,9 @@ function Workbench({ project, patchProject, reload, sharing, setSharing }) {
             {side && <div className={view === 'side' ? 'h-100' : 'd-none'}>{sidePanel}</div>}
           </div>
         </>
-      ) : (
-        <Group orientation="horizontal" className="min-h-0 flex-1">
-          {show.files && (
-            <>
-              <Panel id="files" defaultSize="15" minSize="140px" maxSize="35">{tree}</Panel>
-              <Separator className="separator-x" />
-            </>
-          )}
-          <Panel id="work" minSize="30">
-            <Group key={layout} orientation={layout === 'split' ? 'horizontal' : 'vertical'}>
-              <Panel id="code" minSize="20">{code}</Panel>
-              {show.preview && (
-                <>
-                  <Separator className={layout === 'split' ? 'separator-x' : 'separator-y'} />
-                  <Panel id="preview" defaultSize="45" minSize="20">{preview}</Panel>
-                </>
-              )}
-            </Group>
-          </Panel>
-          {side && (
-            <>
-              <Separator className="separator-x" />
-              <Panel id="side" defaultSize="26" minSize="260px" maxSize="50">{sidePanel}</Panel>
-            </>
-          )}
-        </Group>
-      )}
+      ) : workspace}
+
+      {BAR_EDGE === 'bottom' && bar}
 
       {sharing && (
         <ShareDialog
